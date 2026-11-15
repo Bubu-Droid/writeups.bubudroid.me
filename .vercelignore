@@ -1,0 +1,9 @@
+# sources and build tooling; only the generated html/css/js gets deployed
+build.py
+posts.json
+*/content.bbcode
+*/build/
+prek.toml
+.gitignore
+README.md
+assets/
