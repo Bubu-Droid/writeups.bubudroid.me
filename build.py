@@ -57,11 +57,13 @@ CREDITS = """    <footer class="credits">
 """
 # the address the blog is served at, for sitemap.xml; it starts as the
 # template demo's, and build.py stops until a copy of the template sets its own
-SITE_URL = "https://nekopurrin.vercel.app"
+SITE_URL = "https://writeups.bubudroid.me"
 SITE_URL_FORM = re.compile(r"https?://[^/\s]+(/\S*)?")
 # the template's own demo, and the repository it is built from
 DEMO_URL = "https://nekopurrin.vercel.app"
-TEMPLATE_REPO = re.compile(r"[:/]Bubu-Droid/nekopurrin(\.git)?/?$", re.I)
+TEMPLATE_REPO = re.compile(
+    r"[:/]Bubu-Droid/nekopurrin(\.git)?/?$", re.IGNORECASE
+)
 
 
 class Post(TypedDict):
