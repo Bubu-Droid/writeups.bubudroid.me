@@ -1,0 +1,462 @@
+[h1]Introduction to Subroutines for BLAS and Ordering the Loops[/h1]
+
+<p>
+We're going to start this post by exploring how matrix
+operations are performed in memory and then develop
+mathematical foundation for the upcoming posts.
+</p>
+
+<p>
+Before we begin, let me introduce notations and abbreviations
+which we'll be using throughout our project. For our context,
+\[
+A = ((\alpha_{ip}))_{\substack{0 \le i \le m\\ \ 0 \le p \le k}},\quad
+B = ((\beta_{pj}))_{\substack{0 \le p \le k\\ \ 0 \le j \le n}},\quad
+C = ((\gamma_{ij}))_{\substack{0 \le i \le m\\ \ 0 \le j \le n}}
+\]
+are going to be $m \times k$, $k \times n$, and $m \times n$
+matrices throughout with $\alpha_{ip}$, $\beta_{pj}$, and
+$\gamma_{ij}$ denoting the scalars of the respective matrices,
+unless otherwise mentioned.
+We use $x_i$ to denote the $i$-th column and
+$\tilde{x}_i^\mathsf{T}$ to denote the $i$-th row of the
+matrix $X$ respectively.[sidemark][/sidemark]
+[sidenote]
+The notation might seem a bit ambiguous since
+$\tilde{x}_i^\mathsf{T}$ can easily be confused with
+$x_i^\mathsf{T}$ which is the transpose of the $i$-th column,
+not the $i$-th row -- note the $\sim$ on top of $x_i$.
+[/sidenote]
+So, the matrix $X_{m \times n}$ can be decomposed as
+\[
+X = \left(x_0 \mid x_1 \mid \dots \mid x_{n-1} \right)
+= \begin{pmatrix}
+\tilde{x}_0^\mathsf{T} \\
+\tilde{x}_1^\mathsf{T} \\
+\vdots \\
+\tilde{x}_{m-1}^\mathsf{T}
+\end{pmatrix}
+.\]
+</p>
+
+<p>
+The performance of matrix-matrix multiplication is
+measured in billions of floating point operations,
+also abbreviated as “flops.” For benchmarking purposes,
+we count the number of giga-flops computed per second which
+is abbreviated as GFLOPS.
+
+<br>
+# TODO: change this into a question.
+<br>
+# TODO: add space beneath answer.
+<br>
+
+[exercise]
+How many flops does it take to carry out the entire
+$AB + C$ operation?
+[/exercise]
+[hide label=Answer]
+$2mnk$.
+[/hide]
+
+<br>
+
+Let $T(m, n, k)$ denote the time taken to do the
+computation for $C = AB + C$,
+then the rate of computation is given by
+\[
+\frac{2mnk}{T(m, n, k)} \times 10^{-9}\ \text{GFLOPS}.
+\]
+</p>
+
+<p>
+Matrices are usually visualized as two-dimensional
+arrays of numbers while computer memory is inherently
+one-dimensional in the way it is addressed. So,
+we need to agree on how we are going to store matrices
+in memory. For our project, let's start out with column-major
+ordering and try to deduce interesting properties
+of such a memory layout.
+</p>
+
+<p>
+The leading dimension ([code mode=inline]ldA[/code])
+of a matrix ([code mode=inline]A[/code]) with column-major ordering
+is the number of elements one needs to skip to move from
+one column to the next in column-major storage, or from
+one row to the next row in row-major storage. This is
+also referred to as the stride of the matrix.[sidemark][/sidemark]
+
+[sidenote]
+You can also use a row-major ordering instead, that would
+just change the results of our analysis. We stick
+with the column-major ordering for the rest of this
+project.
+[/sidenote]
+
+[problem]
+Suppose the matrix $A_{m \times n}$
+has column-major ordering. Write a macro in C of the form
+[code mode=inline]#define alpha(i, j) A[? * ldA + ?][/code]
+where [code mode=inline]ldA[/code] is the number of rows
+which retrieves the value of the element at the $(i, j)$-th
+position.
+[/problem]
+
+[hide label=Answer.]
+[code lang=c]
+#define alpha(i, j) A[(j) * ldA + (i)]
+[/code]
+[/hide]
+
+<br>
+# TODO: add some margin-bottom to answers
+<br>
+
+The table below summarizes how a matrix with column-major
+ordering is stored in memory.
+
+<table class="idx">
+  <!-- j = 0 -->
+  <tr>
+    <td class="mono">A[0]</td>
+    <td class="mono">A[<span class="r">0</span> * m + <span class="b">0</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{0},\textcolor{red}{0}}\)</td>
+  </tr>
+  <tr>
+    <td class="mono">A[1]</td>
+    <td class="mono">A[<span class="r">0</span> * m + <span class="b">1</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{1},\textcolor{red}{0}}\)</td>
+  </tr>
+  <tr>
+    <td></td><td></td>
+    <td>\(\vdots\)</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td class="mono">A[m &minus; 1]</td>
+    <td class="mono">A[<span class="r">0</span> * m + <span class="b">(m &minus; 1)</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{m-1},\textcolor{red}{0}}\)</td>
+  </tr>
+
+  <!-- j = 1 -->
+  <tr class="sep">
+    <td class="mono">A[m]</td>
+    <td class="mono">A[<span class="r">1</span> * m + <span class="b">0</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{0},\textcolor{red}{1}}\)</td>
+  </tr>
+  <tr>
+    <td class="mono">A[m + 1]</td>
+    <td class="mono">A[<span class="r">1</span> * m + <span class="b">1</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{1},\textcolor{red}{1}}\)</td>
+  </tr>
+  <tr>
+    <td></td><td></td>
+    <td>\(\vdots\)</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td class="mono">A[<span class="r">1</span> * m + <span class="b">(m &minus; 1)</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{m-1},\textcolor{red}{1}}\)</td>
+  </tr>
+
+  <!-- general j -->
+  <tr class="sep">
+    <td></td><td></td>
+    <td>\(\vdots\)</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td class="mono">A[<span class="r">j</span> * m + <span class="b">i</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{i},\textcolor{red}{j}}\)</td>
+  </tr>
+  <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+  <tr>
+    <td></td><td></td>
+    <td>\(\vdots\)</td>
+    <td></td>
+  </tr>
+
+  <!-- j = n-1 -->
+  <tr class="sep">
+    <td></td>
+    <td class="mono">A[<span class="r">(n &minus; 1)</span> * m + <span class="b">0</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{0},\textcolor{red}{n-1}}\)</td>
+  </tr>
+  <tr>
+    <td></td>
+    <td class="mono">A[<span class="r">(n &minus; 1)</span> * m + <span class="b">1</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{1},\textcolor{red}{n-1}}\)</td>
+  </tr>
+  <tr>
+    <td></td><td></td>
+    <td>\(\vdots\)</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td class="mono">A[<span class="r">(n &minus; 1)</span> * m + <span class="b">(m &minus; 1)</span>]</td>
+    <td>\(\longrightarrow\)</td>
+    <td>\(\alpha_{\textcolor{blue}{m-1},\textcolor{red}{n-1}}\)</td>
+  </tr>
+</table>
+
+It should also be clear that any sub-matrix of the matrix
+$A$ must have the same leading dimension as that of $A$.
+</p>
+
+<p>
+As a starter for the next section, let's try to add the
+entries of an $m \times n$ matrix, $A$, using column-major
+ordering. A natural choice would be to first iterate through
+the position of the row and then through that of the column:
+
+[code lang=c]
+#define alpha(i, j) A[(j) * ldA + (i)]
+
+double Sum(int m, int n, double* A, int ldA) {
+  double sum = 0.0;
+  for (int i = 0; i < m; i++) {
+    for (int j = 0; j < n; j++) {
+      sum += alpha(i, j);
+    }
+  }
+  return sum;
+}
+[/code]
+
+For the sake of simplicity, we consider throughout that
+floating point operations are associative and commutative.
+Then, it should be clear that swapping the order of the loops
+should not change value of the sum. So, for the second snippet,
+let's first try to iterate over the columns followed by the
+rows:
+[code lang=c]
+#define alpha(i, j) A[(j) * ldA + (i)]
+
+double Sum(int m, int n, double* A, int ldA) {
+  double sum = 0.0;
+  for (int j = 0; j < n; j++) {
+    for (int i = 0; i < m; i++) {
+      sum += alpha(i, j);
+    }
+  }
+  return sum;
+}
+[/code]
+
+Ideally, you'd argue that both these code executions
+should take the same time to get executed. This motivates
+us to benchmark these implementations over a number
+of random matrices with different dimensions.
+
+[img src=static/sum.png width=80 caption="Difference in the execution speeds of IJ and JI loops"][/img]
+
+The plot shows us contrasting results to what we had initially
+expected.
+The fluctuation of the graph can be contributed to by a number
+of external factors like processes running in the background,
+temperature of the CPU, etc. We ignore these factors for now
+and investigate more about why this happens in the plot
+above.
+</p>
+
+<p>
+Recall that the entries of our matrix is stored in
+column-major ordering.
+The JI loop fixes a column number first and then iterates
+through row-wise entries of that column.
+So, while fetching entries from
+a column, we only need to lookup entries from
+contiguous memory locations till we hit the end of a column.
+However, the
+IJ loop fixes a row first and then iterates through
+column-wise entries of that row. This results in having
+to [i]stride[/i] through memory in order lookup
+entries. This is what causes the JI loop to outperform
+the IJ loop -- there are also other reasons like the CPU
+pre-fetching entries and loading them into cache layers,
+which we shall discuss in upcoming posts.
+</p>
+
+# TODO: add diagram
+
+[h2]Ordering the Loops of GEMM[/h2]
+
+<p>
+Now let's try to try to generalize this idea to GEMM
+operations. We'll first implement $C = AB + C$
+using the naive IJP loop, i.e., the one we intuitively
+follow when performing mathematical operations:
+[code lang=c]
+#define alpha(i, j) A[(j) * ldA + i]
+#define beta(i, j) B[(j) * ldB + i]
+#define gamma(i, j) C[(j) * ldC + i]
+
+void MyGemm(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int i = 0; i < m; i++) {
+    for (int j = 0; j < n; j++) {
+      for (int p = 0; p < k; p++) {
+        gamma(i, j) += alpha(i, p) * beta(p, j);
+      }
+    }
+  }
+}
+[/code]
+
+You might've already guessed what we're going to do next.
+We're going to permute the ordering of the loops, benchmark
+each individual implementation, and compare them to see
+which one has the best performance.
+
+[img src=static/orderings.png width=100 caption="Plot of GFLOPS benchmark for each loop ordering"][/img]
+
+[exercise]
+Explain why the JPI loop ordering outperforms every other loop.
+[/exercise]
+[hide label=Hint]
+Try to visualize each loop ordering: fix the outer two loops
+and try to iterate through the inner loop and see how the
+elements in the matrices are accessed. Then increase the
+value of the middle loop and do the same, followed by the
+outer loop.
+[/hide]
+<br>
+This explains that the [code mode=inline]gcc[/code] compiler
+doesn't [i]automagically[/i] re-order the loops in the source
+code.
+</p>
+
+[h2]A Few Subroutines used in BLAS[/h2]
+
+<p>
+We're now going to introduce a few ways in which one
+can decompose multiplication of matrices into elementary
+operations (in the generic sense, not the Linear Algebra one)
+of vectors.
+</p>
+
+[h3]AXPY Operations[/h3]
+
+<p>
+An axpy operation stands for $y \leftarrow ax + y$ where
+$x$ and $y$ are column vectors.[sidemark][/sidemark]
+A matrix-matrix multiplication can be broken down into
+axpy operations as follows:
+
+\[
+\begin{align*}
+AB &=
+\begin{pmatrix} a_0 & \cdots & a_{k-1} \end{pmatrix}
+\begin{pmatrix} \widetilde{b}_0^T \\ \vdots \\ \widetilde{b}_{k-1}^T \end{pmatrix} \\
+&= \sum_{p=0}^{k-1} a_p \widetilde{b}_p^T \\
+&= \sum_{p=0}^{k-1} a_p \begin{pmatrix} \beta_{p,0} & \cdots & \beta_{p,n-1} \end{pmatrix} \\
+&= \sum_{p=0}^{k-1} \begin{pmatrix} \beta_{p,0}\, a_p & \cdots & \beta_{p,n-1}\, a_p \end{pmatrix} \\[1.5ex]
+AB + C &=
+\begin{pmatrix} c_0 & \cdots & c_{n-1} \end{pmatrix}
++ \sum_{p=0}^{k-1} \begin{pmatrix} \beta_{p,0}\, a_p & \cdots & \beta_{p,n-1}\, a_p \end{pmatrix} \\
+&= \begin{pmatrix}
+\sum_{p=0}^{k-1} \beta_{p,0}\, a_p + c_0 & \cdots & \sum_{p=0}^{k-1} \beta_{p,n-1}\, a_p + c_{n-1}
+\end{pmatrix}
+\end{align*}
+\]
+
+[sidenote]
+Fun fact: In Fortran 77 (the language in which original reference
+implementation of BLAS was written), only upto six
+alphanumeric characters are allowed to be used in a
+variable name, from which the name “axpy” came into
+existence.
+[/sidenote]
+</p>
+
+[h3]Rank-1 Updates[/h3]
+
+<p>
+A rank-1 update operation stands for
+$A \leftarrow xy^\mathsf{T} + A$ where $x$ and $y$
+are column vectors.[sidemark][/sidemark]
+A matrix-matrix multiplication can be broken down into
+rank-1 updates as follows:
+
+\[
+\begin{align*}
+AB &=
+\begin{pmatrix} a_0 & \cdots & a_{k-1} \end{pmatrix}
+\begin{pmatrix} \widetilde{b}_0^T \\ \vdots \\ \widetilde{b}_{k-1}^T \end{pmatrix} \\
+&= \sum_{p=0}^{k-1} a_p \widetilde{b}_p^T \\[1.5ex]
+AB + C &= \sum_{p=0}^{k-1} a_p \widetilde{b}_p^T + C \\
+&= a_{k-1} \widetilde{b}_{k-1}^T + \Bigl( \cdots + \bigl( a_1 \widetilde{b}_1^T + ( a_0 \widetilde{b}_0^T + C ) \bigr) \Bigr)
+\end{align*}
+\]
+
+[sidenote]
+It should be clear why we call this a rank-1 update.
+[/sidenote]
+</p>
+
+<p>
+You can look up the list of available subroutines and
+GEMM-like operations from a
+[url link=https://netlib.org/blas/blasqr.pdf]cheatsheet
+on BLAS reference guide[/url] published by Netlib.
+There are multiple implementations of BLAS available
+for various architectures. Different vendors provide
+their own BLAS-implementations like
+[url link=https://software.intel.com/en-us/mkl]Intel's MKL[/url],
+[url link=https://github.com/ROCmSoftwarePlatform/rocBLAS]AMD's
+rocBLAS[/url],
+[url link=https://developer.nvidia.com/cublas]NVIDIA's
+cuBLAS[/url], etc.
+</p>
+
+<p>
+We've noticed so far that every matrix or vector multiplication
+is paired with an addition into a
+[i]fused-multiply add[/i] (FMA). Since our CPU architecture
+has support for FMA, the fused-multiply add is treated as a
+single operation which reduces the number of operations
+needed by half. In fact, FMA has better precision than
+computing the product first and them summing it up since
+we only need to round off once instead of doing it twice,
+once for the product and then for the addition, i.e.,
+$\operatorname{round}(a * b + c)$ instead of
+$\operatorname{round}(\operatorname{round}(a * b) + c)$.
+
+[exercise]
+Compute the number of flops and FMAs needed for computing
+$AB + C$.
+[/exercise]
+[hide label=Answer.]
+$2mnk$ and $mnk$ respectively.
+[/hide]
+
+<br>
+
+Now, you might ask why we ever need to introduce GFLOPS and
+not compute it in terms of number of FMAs needed. The reason
+is… bigger numbers! Yes, there's no other reason apart from
+largers numbers looking better in advertisements, lmao.
+</p>

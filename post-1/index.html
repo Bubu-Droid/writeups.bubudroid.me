@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bloops Preview</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="https://avatar.artofproblemsolving.com/avatar_778606.png"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
+      integrity="sha384-M0GSf48HLWBBgQ/KARCdcZIaQkGPHFbmTLg1UcXDue0b7EAaFO/f/zo2ooDJqDvj"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day");
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+      integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      addEventListener("DOMContentLoaded", () => hljs.highlightAll());
+    </script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: { "[+]": [["$", "$"]] },
+        },
+        svg: {
+          fontCache: "global",
+        },
+        output: {
+          displayOverflow: "linebreak",
+          linebreaks: {
+            inline: true,
+            width: "100%",
+            lineleading: 0.2,
+            LinebreakVisitor: null,
+          },
+        },
+      };
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js"
+      integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4"
+      crossorigin="anonymous"
+    ></script>
+    <script src="static/script.js" defer></script>
+  </head>
+  <body>
+    <h1>hi</h1>
+
+# TODO: de-couple sidemark and sidenote
+<br>
+# TODO: add some space at the end
+
+<p>
+This post is going to be the opening post of a batch
+in which we study about how arithmetic
+operations work in memory and try to write an optimized
+GEMM<span class="sidemark"></span> library, that reaches
+performance close to that of a similar reference
+implementation, called
+<a href="https://github.com/flame/blis" target="_blank">BLIS</a>.
+<span class="sidenote">GEMM stands for
+<u>Ge</u>neral <u>M</u>atrix <u>M</u>ultiplication.
+For this project, we're going to set both the scale parameters
+to $1$ -- a usual GEMM operation is
+$C \leftarrow \alpha AB + \beta C$, which for our case is going
+to be $C \leftarrow AB + C$.</span>
+Throughout this batch of posts, I'll assume familiarity
+with basic linear algebraic operations
+(in the mathematical sense) and C, the language which we are
+going to use for writing this library.
+</p>
+
+<p>
+Moreover, you'll also need access to a Linux machine
+(to be honest, the files should compile correctly in
+both Linux and MAC) with a processor of
+x86_64 architecture that has support for AVX2 instruction set
+and FMA<span class="sidemark"></span>.
+<span class="sidenote">FMA stands for
+<u>F</u>used <u>M</u>ultiply-<u>A</u>dd. We'll discuss more
+about this later.</span>
+In order to check this for your system, run
+<code>cat /proc/cpuinfo | less</code>
+and then search (use <code>/s</code>) for
+<code>avx2</code> and <code>fma</code>
+under <code>flags</code>.
+</p>
+
+<p>
+To get started we'll need to clone the
+<a href="https://github.com/flame/blis" target="_blank">BLIS repository</a>,
+which we are going to use as a reference implementation
+for this project, to benchmark against:
+<pre><code class="language-bash">git clone git@github.com:flame/blis.git</code></pre>
+We'll now switch to the branch made specifically for this
+project:
+<pre><code class="language-bash">git checkout pfhp</code></pre>
+</p>
+
+<p>
+Let's look a bit into the compiler flags which we're going
+to use to optimize the build explicitly for our architecture.
+<ul>
+<li><code>-O3</code>: Enables the highest optimization
+level of the standard ones.</li>
+<li><code>-mavx2</code>: Allows the compiler to emit
+AVX2 instructions which will be needed for writing
+<code>_mm256_*</code> intrinsics in our
+micro-kernel.</li>
+<li><code>-march=native</code>: Compiles for the
+exact CPU we're running on and turns on every instruction
+set that is supported (specifically FMA for our use case).</li>
+</ul>
+If you're interested in reading more about the makefile,
+you may take a look into the root makefile in my project
+repository.
+</p>
+
+# TODO: link the files
+<br>
+# TODO: importing the root css and js files fail due to the
+# livereload shenanigan
+
+<p>
+For this project, we're going to borrow a few utility
+files from the
+<a href="git@github.com:ULAFF/LAFF-On-PfHP.git" target="_blank">LAFF-On-PfHP</a>
+project.
+<ul>
+<li><code>FLA_Clock.c</code>:
+Used to benchmark the time consumed for the
+entire GEMM operation $C \leftarrow AB + C$.</li>
+<li><code>MaxAbsDiff.c</code>: Used measure the
+maximum of absolute values of entrywise differences
+of two matrices. We use this to check for any discrepancies
+between the results of our implementation and the
+corresponding implementation for BLIS.<span class="sidemark"></span>
+<span class="sidenote">You might be wondering why we need this, instead of
+comparing for equality (<code>==</code>) directly.
+We do this because floating point operations are not
+associative in memory, i.e.,
+<code>(a + b) + c != a + (b + c)</code> in general.
+Checking for exact equalities might often fail due to
+the errors being accumulated differently due to change in
+evaluation order. So,
+we instead set a reasonable margin of error and try to ensure
+that the MaxAbsDiff does not exceed it.</span></li>
+<li><code>RandomMatrix.c</code>:
+Generates matrices filled with randomly chosen entries;
+to be used for benchmarking our implementation files.</li>
+<li><code>driver.c</code>: A benchmarking harness
+for measuring GFLOPS of a GEMM implementation.</li>
+</ul>
+</p>
+
+# TODO: write about what we're going to cover in each post
+  </body>
+</html>

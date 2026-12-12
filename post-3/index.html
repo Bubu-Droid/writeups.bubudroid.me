@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bloops Preview</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="https://avatar.artofproblemsolving.com/avatar_778606.png"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
+      integrity="sha384-M0GSf48HLWBBgQ/KARCdcZIaQkGPHFbmTLg1UcXDue0b7EAaFO/f/zo2ooDJqDvj"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day");
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+      integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      addEventListener("DOMContentLoaded", () => hljs.highlightAll());
+    </script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: { "[+]": [["$", "$"]] },
+        },
+        svg: {
+          fontCache: "global",
+        },
+        output: {
+          displayOverflow: "linebreak",
+          linebreaks: {
+            inline: true,
+            width: "100%",
+            lineleading: 0.2,
+            LinebreakVisitor: null,
+          },
+        },
+      };
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js"
+      integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4"
+      crossorigin="anonymous"
+    ></script>
+    <script src="static/script.js" defer></script>
+  </head>
+  <body>
+    <h1>hi 3</h1>
+
+<p>
+Let's now look into how blocking works in matrix-matrix
+multiplication and how it helps us in optimizing GEMM
+operations. Let $A$ be decomposed into $m_R \times k_R$,
+$B$ into $k_R \times n_R$, and $C$ into
+$m_R \times n_R$ sub-matrices respectively. For simplicity,
+we are going to assume throughout that $m$, $n$, and $k$
+are divisible by $m_R$, $n_R$, and $k_R$ respectively.
+</p>
+
+<p>
+For the sake of simplicity of our analysis, we are going
+to make two crucial assumptions<span class="sidemark"></span>:
+<ul>
+<li>Our processor has only one core.</li>
+<li>The core has only two levels of memory: registers
+and main memory.</li>
+</ul>
+<span class="sidenote">We shall refine these assumptions later on.</span>
+The register is the fastest accessible memory location
+for the CPU. In order to perform floating point operations,
+each CPU core has a dedicated unit called the floating-point
+unit (FPU) which performs operations on the numbers present
+in the register of the core. In order to optimize the GEMM,
+our goal is going to be loading entries of the matrix from
+memory into the registers as efficiently as possible.
+</p>
+
+<p>
+Let $\beta_{R \leftrightarrow M}$ be the time needed to move
+a double between the register and memory.
+Let $\gamma_R$ be the time needed to perform a flop inside
+the register.
+AVX2 uses a $256$-bit SIMD vector register<span class="sidemark"></span>
+(YMM0 to YMM15).
+So, it is possible to store a total of $4$ doubles inside a
+single register, which accounts to a total of $64$ doubles
+over all registers.
+<span class="sidenote">We talk more about SIMD vector registers later on.</span>
+</p>
+
+<p>
+Let $M = \frac{m}{m_R}$, $N = \frac{n}{n_R}$, and
+$K = \frac{k}{k_R}$. For now, we work with
+$m_R = n_R = k_R = 4$. Then our register is occupied by
+$3 \times 4 \times 4 = 48$ doubles which is less than $64$.
+Consider the following pseudo-code for carrying out the
+operation $C \leftarrow AB + C$.
+<pre><code class="language-plaintext">for j := 0, …, N - 1
+  for i := 0, …, M - 1
+    Load C(i,j) into registers
+    for p := 0, …, K - 1
+      Load A(i,p) and B(p,j) into registers
+      C(i,j) := A(i,p)B(p,j) + C(i,j)
+    end
+    Store C(i,j) to memory
+  end
+end</code></pre>
+
+Let's try to estimate the cost of this algorithm:
+<ul>
+<li>We need $m_Rn_R$ many operations to move each $C_{i, j}$
+into registers.</li>
+<li>We need $m_Rk_R$ and $k_Rn_R$ many operations to move
+$A_{i, p}$ and $B_{p, j}$ into registers respectively.</li>
+<li>We need $2m_Rn_Rk_R$ many operations to carry out the
+$C_{i, j} \leftarrow A_{i, p}B_{p, j} + C_{i, j}$.</li>
+<li>We need $m_Rn_R$ many operations to move each $C_{i, j}$
+into memory.</li>
+</ul>
+
+So, the total computational cost turns out to be
+\[
+MN(m_Rn_R)\beta_{R \leftrightarrow M}
++ MNK(m_Rk_R + k_Rn_R)\beta_{R \leftrightarrow M}
++ MNK(2m_Rn_Rk_R)\gamma_R
++ MN(m_Rn_R)\beta_{R \leftrightarrow M}
+\]
+which on simplifying evaluates to
+\[
+2mnk\gamma_R
++ mnk\left(\frac{2}{k} + \frac{1}{n_R} + \frac{1}{m_R}\right)
+\beta_{R \leftrightarrow M}.
+\]
+Here, the $2mnk\gamma_R$ is the time spent in useful computation,
+whereas $2mn + mnk\left(\frac{1}{n_R} + \frac{1}{m_R}\right)$
+is the time spent in moving data around, which is an overhead
+we're trying to optimize.
+Note that the overhead is decreasing w.r.t. $n_R$ and $m_R$.
+So, larger the size of the sub-matrix of $C$, the lower the
+overhead.
+</p>
+
+<p>
+Before we try to find the optimal values for
+$n_R$ and $m_R$, let's work on optimizing the number of
+values occupied in the registers for fixed values of $n_R$
+and $m_R$. Currently, the register stores
+$m_Rk_R + k_Rn_R + m_Rn_R$ many doubles at a time.
+The code for performing GEMM using block matrices currently
+looks like:
+<pre><code class="language-c">void MyGemm(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NR) {
+    int jb = min(n - j, NR);
+    for (int i = 0; i &lt; m; i += MR) {
+      int ib = min(m - i, MR);
+      for (int p = 0; p &lt; k; p += KR) {
+        int pb = min(k - p, KR);
+        Gemm_PJI(
+            ib,
+            jb,
+            pb,
+            &amp;alpha(i, p),
+            ldA,
+            &amp;beta(p, j),
+            ldB,
+            &amp;gamma(i, j),
+            ldC
+        );
+      }
+    }
+  }
+}</code></pre>
+where <code>GEMM_PJI</code> is:
+<pre><code class="language-c">void Gemm_PJI(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int p = 0; p &lt; k; p++) {
+    for (int j = 0; j &lt; n; j++) {
+      for (int i = 0; i &lt; m; i++) {
+        gamma(i, j) += alpha(i, p) * beta(p, j);
+      }
+    }
+  }
+}</code></pre>
+Note that we need to handle the case where the dimensions
+are not directly divisible by $m_R$, $n_R$, or $k_R$ by
+taking the minimum between the block size and the remainder
+left over after dividing the dimension by block size.
+</p>
+
+<p>
+Note that for multiplying two sub-matrices, we can
+decompose the product into rank-1 updates. This way,
+we don't need to store the sub-matrices $A_{i, p}$
+and $B_{p, j}$ wholly and just load one column of $A_{i, p}$
+and one row of $B_{p, j}$ at a time.
+<br>
+# TODO: add diagram
+<br>
+This drops our register occupancy to $m_Rn_R + m_R + n_R$.
+We can actually push this further by breaking down the
+rank-1 updates into axpy operations:
+\[
+\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
+\begin{pmatrix}
+\beta_{0, p} \mid \beta_{1, p} \mid \beta_{2, p} \mid \beta_{3, p}
+\end{pmatrix}
+=
+\beta_{0, p}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{1, p}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{2, p}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{3, p}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
+.\]
+This drops the number of registers that need to be occupied to
+$m_Rn_R + m_R + 1$ since we need to store only a single
+$\beta_{i, p}$ at a time, and the $\beta{i, p}$
+isn't used any further.
+To top this off, since we're working with single column of the
+$m_R \times k_R$ micro-tile of $A$ and with a single row of the
+$k_R \times n_R$ micro-tile of $B$, we can merge the loop
+<pre><code>for (int p = 0; p &lt; k; p += KR) {
+  int pb = min(k - p, KR);
+  Gemm_PJI(
+      ib,
+      jb,
+      pb,
+      &amp;alpha(i, p),
+      ldA,
+      &amp;beta(p, j),
+      ldB,
+      &amp;gamma(i, j),
+      ldC
+  );
+}</code></pre>
+</p>
+  </body>
+</html>
