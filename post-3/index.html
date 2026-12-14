@@ -249,58 +249,373 @@ rank-1 updates into axpy operations:
 \alpha_{3, p}\\
 \end{pmatrix}
 \begin{pmatrix}
-\beta_{0, p} \mid \beta_{1, p} \mid \beta_{2, p} \mid \beta_{3, p}
+\beta_{p, 0} \mid \beta_{p, 1} \mid \beta_{p, 2} \mid \beta_{p, 3}
 \end{pmatrix}
 =
-\beta_{0, p}\begin{pmatrix}
+\beta_{p, 0}\begin{pmatrix}
 \alpha_{0, p}\\
 \alpha_{1, p}\\
 \alpha_{2, p}\\
 \alpha_{3, p}\\
 \end{pmatrix}
 +
-\beta_{1, p}\begin{pmatrix}
+\beta_{p, 1}\begin{pmatrix}
 \alpha_{0, p}\\
 \alpha_{1, p}\\
 \alpha_{2, p}\\
 \alpha_{3, p}\\
 \end{pmatrix}
 +
-\beta_{2, p}\begin{pmatrix}
+\beta_{p, 2}\begin{pmatrix}
 \alpha_{0, p}\\
 \alpha_{1, p}\\
 \alpha_{2, p}\\
 \alpha_{3, p}\\
 \end{pmatrix}
 +
-\beta_{3, p}\begin{pmatrix}
+\beta_{p, 3}\begin{pmatrix}
 \alpha_{0, p}\\
 \alpha_{1, p}\\
 \alpha_{2, p}\\
 \alpha_{3, p}\\
 \end{pmatrix}
-.\]
+\]
 This drops the number of registers that need to be occupied to
 $m_Rn_R + m_R + 1$ since we need to store only a single
-$\beta_{i, p}$ at a time, and the $\beta{i, p}$
+$\beta_{i, p}$ at a time, and the entry $\beta_{i, p}$
 isn't used any further.
-To top this off, since we're working with single column of the
-$m_R \times k_R$ micro-tile of $A$ and with a single row of the
-$k_R \times n_R$ micro-tile of $B$, we can merge the loop
-<pre><code>for (int p = 0; p &lt; k; p += KR) {
-  int pb = min(k - p, KR);
-  Gemm_PJI(
-      ib,
-      jb,
-      pb,
-      &amp;alpha(i, p),
-      ldA,
-      &amp;beta(p, j),
-      ldB,
-      &amp;gamma(i, j),
-      ldC
-  );
+We now note that we don't need to partition $A$ and $B$
+into $m_R \times k_R$ and $k_R \times n_R$ micro-kernels anymore.
+Instead, we can partition $A$ into $m_R \times k$ row micro-panels
+and $B$ into $k \times n_R$ column micro-panels and stream them into
+the multiplication loop.
+The following code implements our current idea<span class="sidemark"></span>
+<span class="sidenote">The implementation is non-trivial to follow. You should take a copy
+and jot down what the functions are performing in order to better
+them.</span>
+<pre><code class="language-c">void MyGemm(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NB) {
+    int jb = min(n - j, NB);
+    for (int i = 0; i &lt; m; i += MB) {
+      int ib = min(m - i, MB);
+      Gemm_P_Ger(
+          ib,
+          jb,
+          k,
+          &amp;alpha(i, 0),
+          ldA,
+          &amp;beta(0, j),
+          ldB,
+          &amp;gamma(i, j),
+          ldC
+      );
+    }
+  }
 }</code></pre>
+where <code>Gemm_P_Ger</code> is
+<pre><code class="language-c">void Gemm_P_Ger(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int p = 0; p &lt; k; p++)
+    Ger(m, n, &amp;alpha(0, p), 1, &amp;beta(p, 0), ldB, C, ldC);
+}</code></pre>
+and <code>Ger</code> (rank-1 update) is
+<pre><code class="language-c">void Ger(
+    int m,
+    int n,
+    double* x,
+    int incx,
+    double* y,
+    int incy,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j++)
+    Axpy(m, psi(j), x, incx, &amp;gamma(0, j), 1);
+}</code></pre>
+and <code>Axpy</code> (axpy operation) is
+<pre><code class="language-c">void Axpy(int n, double alpha, double* x, int incx, double* y, int incy) {
+  for (int i = 0; i &lt; n; i++)
+    psi(i) += alpha * chi(i);
+}</code></pre>
+In the above implementation, <code>chi(i)</code> and
+<code>psi(i)</code> denote the i-th entry of the arrays
+<code>x</code> and <code>y</code> respectively.
+<br>
+# TODO: add a nice diagram for better vizualization
+<br>
+<div class="boxproblem">
+<span class="title-inline">Exercise.</span>
+Prove that the computation cost remains the same, i.e., prove that for
+our current implementation<span class="sidemark"></span>
+<ul>
+<li>$2mnk\gamma_R$ is the time spent in useful computation</li>
+<li>$\left[2mn + mnk\left(\frac{1}{n_R} + \frac{1}{m_R}\right)\right]
+\beta_{R \leftrightarrow M}$ is the time spent moving data around, i.e.,
+the overhead</li>
+</ul>
+<span class="sidenote">You might now wonder if we could push this further by storing the entries
+$\alpha_{i, p}$ into the register one at a time. This in fact does decrease
+the simultaneous register occupancy; however, the overhead spikes up in this
+case which counters our primary aim.</span>
+</div>
+
+The following plot shows the performance of our new
+<code>JI_P_Ger</code> implementation:
+<figure>
+<img src="static/ger.png" style="width: 90%; height: auto;">
+<figcaption>Performance of the JI_P_Ger implementation</figcaption>
+</figure>
+As you can notice, the performance of our new implementation is terrible.
+This is partly due to the fact that the
+<code>MR</code>, <code>NR</code>, <code>KR</code>
+parameters aren't tuned and are naively set equal to $4$. However, we should
+also note that the current implementation builds on hope that the compiler
+converts the axpy operations into the intended machine code
+with each register holding four doubles. We can instead use
+<code>immintrin.h</code> intrinsics to make such operations
+deterministic instead of relying on the compiler.
+</p>
+
+<p>
+We shall now write a micro-kernel which builds on the same logic as that of
+<code>JI_P_Ger</code>. The cores of modern CPUs can perform
+multiple FMA operations on entries of small vectors instead of performing
+the same on corresponding entries in those vectors. This is referred to as
+SIMD<span class="sidemark"></span> computation.
+<span class="sidenote">SIMD stands for <u>S</u>ingle-<u>I</u>nstruction,
+<u>M</u>ultiple-<u>D</u>ata.</span>
+Recall that we had mentioned earlier that each SIMD register can store
+$4$ doubles at a time. We shall now write a micro-kernel using intrinsics
+to perform axpy operations using these SIMD registers:
+\[
+\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
+\begin{pmatrix}
+\beta_{p, 0} \mid \beta_{p, 1} \mid \beta_{p, 2} \mid \beta_{p, 3}
+\end{pmatrix}
+=
+\beta_{p, 0}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{p, 1}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{p, 2}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
++
+\beta_{p, 3}\begin{pmatrix}
+\alpha_{0, p}\\
+\alpha_{1, p}\\
+\alpha_{2, p}\\
+\alpha_{3, p}\\
+\end{pmatrix}
+\]
+which translates to
+<table class="update" role="presentation">
+  <tr>
+    <td class="cell">γ<sub>0,0</sub></td>
+    <td class="op">+:=</td>
+    <td class="cell">α<sub>0,<i>p</i></sub></td>
+    <td class="op">×</td>
+    <td class="cell">β<sub><i>p</i>,0</sub></td>
+  </tr>
+  <tr>
+    <td class="cell">γ<sub>1,0</sub></td>
+    <td class="op">+:=</td>
+    <td class="cell">α<sub>1,<i>p</i></sub></td>
+    <td class="op">×</td>
+    <td class="cell">β<sub><i>p</i>,0</sub></td>
+  </tr>
+  <tr>
+    <td class="cell">γ<sub>2,0</sub></td>
+    <td class="op">+:=</td>
+    <td class="cell">α<sub>2,<i>p</i></sub></td>
+    <td class="op">×</td>
+    <td class="cell">β<sub><i>p</i>,0</sub></td>
+  </tr>
+  <tr>
+    <td class="cell">γ<sub>3,0</sub></td>
+    <td class="op">+:=</td>
+    <td class="cell">α<sub>3,<i>p</i></sub></td>
+    <td class="op">×</td>
+    <td class="cell">β<sub><i>p</i>,0</sub></td>
+  </tr>
+</table>
+when using registers.
+</p>
+
+<p>
+From this point on, we shall again stress on the assumption that
+$n$ is a multiple of $n_R$ and $m$ is a multiple of $m_R$.
+To use the intrinsic functions, we need to include the
+<code>immintrin.h</code> header file.
+<pre><code class="language-c">#include &lt;immintrin.h&gt;</code></pre>
+Now, we load the columns of the $4 \times 4$ sub-matrix of $C$ into
+vector registers using
+<pre><code class="language-c">__m256d gamma_0123_0 = _mm256_loadu_pd(&amp;gamma(0, 0));
+__m256d gamma_0123_1 = _mm256_loadu_pd(&amp;gamma(0, 1));
+__m256d gamma_0123_2 = _mm256_loadu_pd(&amp;gamma(0, 2));
+__m256d gamma_0123_3 = _mm256_loadu_pd(&amp;gamma(0, 3));</code></pre>
+<code>_mm256_loadu_pd</code> actually populates vector
+register with four doubles starting from the address
+<code>&amp;gamma(0, 0)</code>.
+Now that we've loaded the sub-matrix of $C$, we need to load a column of the
+micro-panel of $A$ and a single entry from the row of micro-panel of $B$ in
+order to perform axpy operations.
+<br>
+# TODO: add image
+<br>
+We first start a loop for iterating through the micro-panel using
+<pre><code class="language-c">for (int p = 0; p &lt; k; p++)</code></pre>
+and then declare a vector register for broadcasting $\beta_{p, j}$
+(all the four entries of the register shall store $\beta_{p, j}$.
+Then we load a column from the micro-panel of $A$ using
+<pre><code class="language-c">__m256d alpha_0123_p = _mm256_loadu_pd(&amp;alpha(0, p));</code></pre>
+followed by broadcasting the value of $\beta_{p, j}$
+<pre><code class="language-c">beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 0));</code></pre>
+We then perform the FMA operations using
+<pre><code class="language-c">gamma_0123_0 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_0);</code></pre>
+We need to do the same for the other columns
+<pre><code class="language-c">beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 1));
+gamma_0123_1 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_1);
+
+beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 2));
+gamma_0123_2 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_2);
+
+beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 3));
+gamma_0123_3 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_3);</code></pre>
+To finish, we finally store the values after computation back into the
+memory from the registers
+<pre><code class="language-c">_mm256_storeu_pd(&amp;gamma(0, 0), gamma_0123_0);
+_mm256_storeu_pd(&amp;gamma(0, 1), gamma_0123_1);
+_mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
+_mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);</code></pre>
+
+This finishes our $4 \times 4$ micro-kernel. The implementation as a whole
+should look like
+<pre><code class="language-c">#define alpha(i, j) A[(j) * ldA + (i)]
+#define beta(i, j) B[(j) * ldB + (i)]
+#define gamma(i, j) C[(j) * ldC + (i)]
+
+#include &lt;immintrin.h&gt;
+
+void Gemm_MRxNRKernel(
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  __m256d gamma_0123_0 = _mm256_loadu_pd(&amp;gamma(0, 0));
+  __m256d gamma_0123_1 = _mm256_loadu_pd(&amp;gamma(0, 1));
+  __m256d gamma_0123_2 = _mm256_loadu_pd(&amp;gamma(0, 2));
+  __m256d gamma_0123_3 = _mm256_loadu_pd(&amp;gamma(0, 3));
+
+  for (int p = 0; p &lt; k; p++) {
+    __m256d beta_p_j;
+
+    __m256d alpha_0123_p = _mm256_loadu_pd(&amp;alpha(0, p));
+
+    beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 0));
+    gamma_0123_0 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_0);
+
+    beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 1));
+    gamma_0123_1 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_1);
+
+    beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 2));
+    gamma_0123_2 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_2);
+
+    beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 3));
+    gamma_0123_3 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_3);
+  }
+
+  _mm256_storeu_pd(&amp;gamma(0, 0), gamma_0123_0);
+  _mm256_storeu_pd(&amp;gamma(0, 1), gamma_0123_1);
+  _mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
+  _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);
+}</code></pre>
+You may refer
+<a href="https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html" target="_blank">Intel Intrinsics Guide</a>
+for a list of available intrinsics that one can use.
+The following plot shows our current gain in performance:
+<figure>
+<img src="static/kernel.png" style="width: 90%; height: auto;">
+<figcaption>Performance of the JI_4x4Kernel implementation</figcaption>
+</figure>
+Welp, not the best but at least far better than what <code>JI_P_Ger</code>
+had achieved.
+You can now try tweaking the <code>MR</code> and
+<code>NR</code> parameters and implement micro-kernels of
+different sizes.
+
+<br>
+# TODO: i've mis-written micro-tiles as micro-kernels in a lot of places.
+gotta fix them
+<br>
+</p>
+
+<p>
+Let us now consider the ratio between flops and movement operations between
+the registers and memory. For our implementation, the current ratio is
+\[
+\frac{2mnk}{2mn + mnk \left(\frac{1}{n_R} + \frac{1}{m_R}\right)}.
+\]
+
+Given that $k$ is large enough (which is mostly the case), we can ignore the
+$2mn$ term in the denominator. So, the ratio is now approximately
+\[
+\frac{2n_Rm_R}{m_R + n_R}.
+\]
+Note that the sub-matrix $C_{i, j}$ residing in the register occupies
+$m_Rn_R$ many doubles.
+Note that our current implementation occupies $m_Rn_R + m_R + 1$ many
+doubles in the register, i.e., $\left\lceil\frac{m_Rn_R + m_R + 1}{4}\right\rceil$
+many SIMD registers.
+Since the size of the registers is limited,
+fixing $m_Rn_R = k$ and optimizing flops/load seems like a decent choice.
+This is a simple smoothing problem which attains the maximum when
+$m_R = n_R$ which suggests us to use a micro-kernel whose parameters are
+relatively close to each other. In practice, there are micro-kernel
+implementations that are not square shaped, such as the $12 \times 4$
+micro-kernel.<span class="sidemark"></span>
+<span class="sidenote">This is beyond the scope of both me and this blog-post.</span>
 </p>
   </body>
 </html>
