@@ -572,14 +572,53 @@ $m_Rn_R$ many doubles.
 Note that our current implementation occupies $m_Rn_R + m_R + 1$ many
 doubles in the register, i.e., $\left\lceil\frac{m_Rn_R + m_R + 1}{4}\right\rceil$
 many SIMD registers.
+Our primary aim is to find a micro-kernel
+for which the quantity (flops/load)
+$\frac{2n_Rm_R}{m_R+n_R}$ is maximized given the
+restriction that the number of SIMD registers occupied remains lesser than
+$16$.
+<br>
+<br>
+The following table shows such a comparison between the number of
+SIMD registers needed and flops/load for a wide range of micro-kernels.
+<br>
+# TODO: add table
+<br>
 Since the size of the registers is limited,
 fixing $m_Rn_R = k$ and optimizing flops/load seems like a decent choice.
 This is a simple smoothing problem which attains the maximum when
 $m_R = n_R$ which suggests us to use a micro-kernel whose parameters are
-relatively close to each other. In practice, there are micro-kernel
+relatively close to each other.
+
+<p>
+We know that a single SIMD register can perform FMA on $4$ doubles
+at a time. So, each core of the CPU can perform $8$ floating point operations
+every cycle. Multiplying this with the clock speed of our CPU, i.e.,
+the number of cycles the CPU can complete in a single second, we get the
+theoretical peak of floating point operations per second.
+The theoretical bound for maximum flops/load for a CPU with clock speed of
+$3.2\text{ GHz}$ is $51.2\text{ GFLOPS}$.
+
+The following plots show comparison between
+micro-kernels in their individual segments against BLIS as a
+reference implementation which goes substantially close to the peak.
+[img src=static/segment_mr4.png width=90 caption="Performance comparison between 4xNR micro-kernels"][/img]
+[img src=static/segment_mr8.png width=90 caption="Performance comparison between 8xNR micro-kernels"][/img]
+[img src=static/segment_mr12.png width=90 caption="Performance comparison between 12xNR micro-kernels"][/img]
+</p>
+
+<br>
+# TODO: bruh, why does the 12x6 micro-kernel outperform the 12x4 lmfao what
+<br>
+
+Now we compare the most efficient micro-kernel from each segment.
+[img src=static/kernels.png width=90 caption="Performance comparison between 4x4, 8x6, and 12x4 micro-kernels"][/img]
+
+As you can see, in practice, there are micro-kernel
 implementations that are not square shaped, such as the $12 \times 4$
 micro-kernel.[sidemark][/sidemark]
 [sidenote]
-This is beyond the scope of both me and this blog-post.
+The reason as to why this occurs is beyond the scope of both me and
+this blog-post.
 [/sidenote]
 </p>
