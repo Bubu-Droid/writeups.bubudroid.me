@@ -116,9 +116,12 @@ To get started we'll need to clone the
 which we are going to use as a reference implementation
 for this project, to benchmark against:
 <pre><code class="language-bash">git clone git@github.com:flame/blis.git</code></pre>
-We'll now switch to the branch made specifically for this
-project:
-<pre><code class="language-bash">git checkout pfhp</code></pre>
+We'll now compile the code:
+<pre><code class="language-bash">make distclean
+./configure -t openmp -p ~/blis auto
+make -j8
+make check -j8
+make install</code></pre>
 </p>
 
 <p>
@@ -138,6 +141,26 @@ set that is supported (specifically FMA for our use case).</li>
 If you're interested in reading more about the makefile,
 you may take a look into the root makefile in my project
 repository.
+</p>
+
+<p>
+Some processors automatically boost the clock speed during
+computationally demanding operations, which ends up being
+a major aspect of inconsistencies during benchmarking.
+In order to turn off automatic clock speed boost,
+we first check if the boolean value set in CPU config
+is 1.
+<pre><code class="language-bash">cat /sys/devices/system/cpu/cpufreq/boost</code></pre>
+If it is 0, we do nothing; otherwise
+<code>su</code> to root and
+<code>echo</code> 0 into this file.
+
+We then set the performance governer so that the clock
+doesn't end up wandering below the cap:
+<pre><code class="language-bash">sudo cpupower frequency-set -g performance</code></pre>
+Since these are runtime changes, ensure that you re-run
+these commands before benchmarking, every time you reboot
+you computer.
 </p>
 
 # TODO: link the files
