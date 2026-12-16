@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bloops Preview</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="https://avatar.artofproblemsolving.com/avatar_778606.png"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
+      integrity="sha384-M0GSf48HLWBBgQ/KARCdcZIaQkGPHFbmTLg1UcXDue0b7EAaFO/f/zo2ooDJqDvj"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day");
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+      integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      addEventListener("DOMContentLoaded", () => hljs.highlightAll());
+    </script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: { "[+]": [["$", "$"]] },
+        },
+        svg: {
+          fontCache: "global",
+        },
+        output: {
+          displayOverflow: "linebreak",
+          linebreaks: {
+            inline: true,
+            width: "100%",
+            lineleading: 0.2,
+            LinebreakVisitor: null,
+          },
+        },
+      };
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js"
+      integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4"
+      crossorigin="anonymous"
+    ></script>
+    <script src="static/script.js" defer></script>
+  </head>
+  <body>
+    <h1>meow</h1>
+
+<p>
+In this post, we shall take off the final layer of abstraction between
+the memory and registers, and introduce how CPU cache layers work.
+Floating point operations are relatively much faster than bringing data
+from the main memory into registers. Typically, it takes two orders of
+magnitude ($100$ times) as much time to bring in a floating point
+number than performing calculations with it. The distance between the
+CPU pins and the RAM is what creates this latency --
+the number of CPU pins also creates a bottleneck; however, you can have
+only so many CPU pins. In order to overcome this, modern processors employ
+a hierarchy of cache memories that sit between the registers and the
+main memory. You can view the memory layout for your CPU architecture
+using <code>lstopo</code>. Here is the memory layout for
+my Ryzen 7 7735HS CPU:
+<figure>
+<img src="static/memory-layout.svg" style="width: 90%; height: auto;">
+<figcaption>Memory layout of Ryzen 7 7735HS CPU</figcaption>
+</figure>
+For my CPU, there are $8$ cores in total and each core has three levels of cache:
+32 KBs of L1 cache (or more precisely, L1d cache), 512 KBs of L2 cache, and
+16 MBs of L3 cache.
+</p>
+
+<p>
+The CPU caches retain data based on
+<a href="https://en.wikipedia.org/wiki/Cache_replacement_policies" target="_blank">cache replacement policies</a>
+which are tailored to the architecture. When we use “the cache,” we shall typically
+refer to the L2 cache. For our purpose, we shall assume that the cache uses
+some LRU<span class="sidemark"></span> based cache replacement policy.
+<span class="sidenote">LRU stands for <u>L</u>east <u>R</u>ecently <u>U</u>sed. In an LRU based policy,
+the data which is least recently used is evicted out of the cache blocks.</span>
+By ordering the computations carefully, we can encourage intended data to be
+retained in the cache for a longer period.
+</p>
+
+<p>
+For this post, we shall refine the assumptions on memory that we had
+imposed in the previous post:
+<ul>
+<li>Our processor has only one core.</li>
+<li>The core has three levels of memory: registers, a cache memory,
+and main memory.</li>
+<li>Data movement and computation cannot overlap.</li>
+</ul>
+</p>
+
+
+<p>
+The crux of cache blocking is bringing in essential
+(but larger than those of used for registers) blocks of sub-matrices of
+$A$, $B$, and $C$ and store them into the cache layer,
+thereby helping in reducing the latency of bringing in data from the memory
+every time we need to perform operations in new blocks.
+My architecture has 512 KBs of L2 cache memory. So, the largest dimension $n$
+of three identical square matrices filled with doubles, that can be
+embedded into the L2 cache layer is
+$\left\lfloor\sqrt{\frac{512 \times 1024}{8 \times 3}}\right\rfloor = 147$.
+For our purpose, we are going to use the size to be the largest multiple
+of $24$ smaller than $147$ which is $144$.<span class="sidemark"></span>
+<span class="sidenote">This is primarily for ease in benchmarking and doesn't have
+any theoretical reasoning. Since the micro-kernel which we shall be using
+is of size $8 \times 6$, we want both $8$ and $6$ to divide the
+dimension of the sub-matrices.</span>
+</p>
+
+<p>
+A naive approach is to partition $A$ into sub-matrices $A_{i, p}$ of
+dimension $m_C \times k_C$, $B$ into sub-matrices $B_{p, j}$ of dimension
+$k_C \times n_C$, and $C$ into sub-matrices $C_{i, j}$ of dimension
+$m_C \times n_C$.
+<pre><code class="language-c">#define MC 144
+#define NC 144
+#define KC 144
+
+void MyGemm(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int i = 0; i &lt; m; i += MC) {
+    int ib = min(MC, m - i);
+    for (int j = 0; j &lt; n; j += NC) {
+      int jb = min(NC, n - j);
+      for (int p = 0; p &lt; k; p += KC) {
+        int pb = min(KC, k - p);
+        Gemm_JI_MRxNRKernel(
+            ib,
+            jb,
+            pb,
+            &amp;alpha(i, p),
+            ldA,
+            &amp;beta(p, j),
+            ldB,
+            &amp;gamma(i, j),
+            ldC
+        );
+      }
+    }
+  }
+}</code></pre>
+The following plot shows the comparison between all possible loop orderings
+of the outer <code>IJP</code> loop.
+<figure>
+<img src="static/blocking_gain.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after introducing cache-blocking</figcaption>
+</figure>
+</p>
+
+<p>
+Let $\beta_{C \leftrightarrow R}$ denote the time consumed to move a
+double between the cache and registers and $\beta_{M \leftrightarrow C}$
+denote the time consumed to move a double between the memory and cache.
+Also, let $\gamma_C$ denote the time taken for performing a floating point
+operation with data present in the cache.
+</p>
+
+<p>
+We shall now compute the computational and data movement cost of our
+latest implementation.
+<ul>
+<li>$m_Cn_C\beta_{C \leftrightarrow M}$ to load $C_{i, j}$ into cache.</li>
+<li>$m_Ck_C\beta_{C \leftrightarrow M}$ to load $A_{i, p}$ into cache.</li>
+<li>$k_Cn_C\beta_{C \leftrightarrow M}$ to load $B_{p, j}$ into cache.</li>
+<li>$2m_Ck_Cn_C\gamma_C$ to perform
+$C_{i, j} \leftarrow A_{i, p} B_{p, j} + C_{i, j}$.</li>
+<li>$m_Cn_C\beta_{C \leftrightarrow M}$ to move $C_{i, j}$ back to memory.</li>
+</ul>
+After summing them up, we conclude that
+$(2m_Cn_C + m_Ck_C + k_Cn_C)\beta_{C \leftrightarrow M}$ is the overhead and
+$2m_Cn_Ck_C\gamma_{C}$ is the time spent in useful computation.
+The ratio between the time spent in useful computation to the overhead is an
+interesting quantity,
+\[
+\frac{2m_Ck_Cn_C\gamma_C}{(2m_Cn_C + m_Ck_C + k_Cn_C)
+\beta_{C \leftrightarrow M}}.
+\]
+The flops/load for this implementation is
+\[
+\frac{2m_Ck_Cn_C}{(2m_Cn_C + m_Ck_C + k_Cn_C)}.
+\]
+For simplicity, if we let $m_C = k_C = n_C = b$, then the flops/load
+turns out equal to $\frac{b}{2}$. This shows that larger the size of
+the matrix store in cache, the better the efficiency of computation to
+load cost; this justifies our choice to set the maximum possible values
+for $m_C$, $k_C$, and $n_C$.
+</p>
+
+<p>
+Consider the case $m_C = n_C = k_C = 4 \times m_R$. Consider the following
+illustration for <code>JI_4x4Kernel</code>:
+<br>
+# TODO: add image, pg - 138
+<br>
+We can note that the $m_R \times n_R$ micro-tile of $C_{i, j}$ isn't
+used any further once it has been updated. Further, the $k_C \times n_R$
+micro-panel of $B_{p, j}$ isn't used any further once the
+loop for <code>J</code> corresponding to it is over.
+Only the $m_C \times k_C$ sub-matrix $A_{i, p}$ of $A$ needs to be in the
+cache. This suggests that we can store micro-panels of $B_{p, j}$ instead of
+storing the entire sub-matrix $B_{p, j}$. Similarly, we can just store
+micro-tiles of $C_{i, j}$ instead of storing the entire sub-matrix $C_{i, j}$
+in the cache. What this essentially means is that the size of $n_C$ isn't
+really relevant and can be set to value that suits us. Furthermore,
+by not storing the entire sub-matrices $B_{p, j}$ and $C_{i, j}$, we
+can encourage the dimension of $A_{i, j}$ stored in the cache to be larger,
+which effectively aids the flops/load ratio
+\[
+\frac{2m_Ck_Cn}{(2m_Cn + m_Ck_C + k_Cn)}.
+\]
+Setting $m_C = k_C = b$ for simplicity, this ratio is approximately equal
+to $\frac{2b}{3}$ for large enough $n$.
+</p>
+
+<p>
+Since we aren't blocking using $n_C$, this allows us to merge the inner
+<code>J</code> loop of <code>PIJ</code> and
+outer <code>J</code> loop of <code>JI_MRxNRKernel</code>,
+i.e., the code for <code>PIJ_JI_8x6Kernel</code> can now be simplified
+into <code>PI_JI_8x6Kernel</code> without having to trade off
+performance.
+<pre><code class="language-c">#define MC 144
+#define NC 144
+#define KC 144
+
+void MyGemm(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int p = 0; p &lt; k; p += KC) {
+    int pb = min(KC, k - p);
+    for (int i = 0; i &lt; m; i += MC) {
+      int ib = min(MC, m - i);
+      Gemm_JI_MRxNRKernel(
+          ib,
+          n,
+          pb,
+          &amp;alpha(i, p),
+          ldA,
+          &amp;beta(p, 0),
+          ldB,
+          &amp;gamma(i, 0),
+          ldC
+      );
+    }
+  }
+}</code></pre>
+
+We can note in the plot below that <code>PJI_JI_8x6</code>
+yields a similar performance as that of <code>PI_JI_8x6</code>,
+as desired.
+<figure>
+<img src="static/pi_ji.png" style="width: 90%; height: auto;">
+<figcaption>Performance comparison between PJI_JI_8x6 and PI_JI_8x6</figcaption>
+</figure>
+As discussed earlier, we can now increase the size of the $m_C \times k_C$
+sub-matrix $A_{i, p}$. We shall do so by testing over a large range of choices
+for the tuple $(m_C, k_C)$
+with $m = n = k = 960$. This methodology of empirically choosing the best
+parameters is referred to as <strong>autotuning</strong>.
+<br>
+# TODO: add the plot
+<br>
+The plot above suggests us to choose $m_C=144$ and $k_C=144$.
+</p>
+
+<p>
+Here is a visual representation as to how the five-loop kernel
+<code>Gemm_JPI_JI_MRxNRKernel.c</code> works.
+<br>
+# TODO: add diagram - figure 3.2.9 pg - 144
+<br>
+The illustration of the five-loop GEMM around the micro-kernel
+can be broken down into individual steps.<span class="sidemark"></span>
+<span class="sidenote">In order to best understand this implementation,
+take a pen and a copy, and try to unravel the loops around the micro-kernel,
+one by one, by following the illustration and scribbling on it what each loop
+does at a step.</span>
+
+<pre><code class="language-c">void LoopFive(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NC) {
+    int jb = min(NC, n - j);
+    LoopFour(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
+  }
+}</code></pre>
+<pre><code class="language-c">void LoopFour(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int p = 0; p &lt; k; p += KC) {
+    int pb = min(KC, k - p);
+    LoopThree(m, n, pb, &amp;alpha(0, p), ldA, &amp;beta(p, 0), ldB, C, ldC);
+  }
+}</code></pre>
+
+<pre><code class="language-c">void LoopThree(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int i = 0; i &lt; m; i += MC) {
+    int ib = min(MC, m - i);
+    LoopTwo(ib, n, k, &amp;alpha(i, 0), ldA, B, ldB, &amp;gamma(i, 0), ldC);
+  }
+}</code></pre>
+
+<pre><code class="language-c">void LoopTwo(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NR) {
+    int jb = min(NR, n - j);
+    LoopOne(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
+  }
+}</code></pre>
+
+<pre><code class="language-c">void LoopOne(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int i = 0; i &lt; m; i += MR) {
+    int ib = min(MR, m - i);
+    Gemm_MRxNRKernel(k, &amp;alpha(i, 0), ldA, B, ldB, &amp;gamma(i, 0), ldC);
+  }
+}</code></pre>
+</p>
+  </body>
+</html>
