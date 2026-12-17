@@ -303,9 +303,17 @@ for the tuple $(m_C, k_C)$
 with $m = n = k = 960$. This methodology of empirically choosing the best
 parameters is referred to as <strong>autotuning</strong>.
 <br>
-# TODO: add the plot
+<figure>
+<img src="static/mc_kc.png" style="width: 90%; height: auto;">
+<figcaption>Heatmap of empirical test for choosing best MC and KC parameters</figcaption>
+</figure>
 <br>
-The plot above suggests us to choose $m_C=144$ and $k_C=144$.
+The plot above suggests us to choose $m_C=488$ and $k_C=44$.
+Let's view the change in performance after tuning the parameters.
+<figure>
+<img src="static/tuned.png" style="width: 90%; height: auto;">
+<figcaption>Change in performance after empirically tuning MC and KC</figcaption>
+</figure>
 </p>
 
 <p>
@@ -404,6 +412,327 @@ does at a step.</span>
     Gemm_MRxNRKernel(k, &amp;alpha(i, 0), ldA, B, ldB, &amp;gamma(i, 0), ldC);
   }
 }</code></pre>
+</p>
+
+<p>
+Even after implementing blocking, we see that the performance of the
+implementation isn't uniform. We can spot major dips in the performance
+at specific times. In this section, we shall learn how to implement packing,
+which should hopefully help us making the performance more uniform
+as seen in the case of our reference implementation, BLIS.
+</p>
+
+<p>
+Modern processors employ a mechanism known as
+<a href="https://en.wikipedia.org/wiki/Cache_prefetching" target="_blank">hardware pre-fetching</a>
+which tries to speculatively load data from memory into caches based
+on usage patterns. The processor organizes memory in terms of
+<a href="https://en.wikipedia.org/wiki/Page_(computer_memory)" target="_blank">pages</a>,
+which is a contiguous block of $4$ KBs of memory.
+We had previously noted that the leading dimension of a sub-matrix
+remains the same as that of the parent matrix. So, when we run at the
+end of a column of $A_{i, p}$, the processor has to take a <em>stride</em>
+of length <code>ldA</code> in order to fetch the next column.
+This would've be so much better if we could store the columns of $A_{i, p}$
+contiguously instead of having to take a <code>ldA</code> stride
+every time we wanted to fetch a new column. This is the underlying mechanism
+of <strong>packing</strong>.
+</p>
+
+<p>
+Consider the following pair of rank-1 updates.
+\[
+\begin{pmatrix}
+\gamma_{0,0} & \gamma_{0,1} & \gamma_{0,2} & \gamma_{0,3} \\
+\gamma_{1,0} & \gamma_{1,1} & \gamma_{1,2} & \gamma_{0,3} \\
+\gamma_{2,0} & \gamma_{2,1} & \gamma_{2,2} & \gamma_{0,3} \\
+\gamma_{3,0} & \gamma_{3,1} & \gamma_{3,2} & \gamma_{0,3}
+\end{pmatrix}
+\mathrel{+}:=
+\begin{pmatrix}
+\alpha_{0,p} \\ \alpha_{1,p} \\ \alpha_{2,p} \\ \alpha_{3,p}
+\end{pmatrix}
+\begin{pmatrix}
+\beta_{p,0} & \beta_{p,1} & \beta_{p,2} & \beta_{p,3}
+\end{pmatrix}
++
+\begin{pmatrix}
+\alpha_{0,p+1} \\ \alpha_{1,p+1} \\ \alpha_{2,p+1} \\ \alpha_{3,p+1}
+\end{pmatrix}
+\begin{pmatrix}
+\beta_{p+1,0} & \beta_{p+1,1} & \beta_{p+1,2} & \beta_{p+1,3}
+\end{pmatrix}.
+\]
+
+It should be noted that $\alpha_{i, p}$ are stored in a contiguous
+fashion and so are $\alpha_{i, p+1}$. However, the two individual columns
+need not be contiguous in memory. Furthermore, note that since we are
+using column-major ordering throughout, the entries $\beta_{p, j}$ and
+$\beta_{p+1, j}$ aren't contiguous at all. Each trial to fetch a new
+$\beta_{p, j}$ results in cache-misses, thus completely defeating the
+purpose of cache pre-fetching. It would've been so much better if
+the leading dimension of $A_{i, p}$ were $m_R$ and $B_{p, j}$ were
+stored in a row-major order with leading dimension $n_R$.
+<br>
+# TODO: add image here
+<br>
+</p>
+
+<p>
+The idea is to make a copy of the values in $A_{i, p}$
+and $B_{p, j}$ into a new array, which shall re-order the entire data in
+a contiguous fashion, at strategic places in our implementation. The
+cost of copying over should get amortized over the need to frequently
+stride through memory to access data.
+</p>
+
+<p>
+We shall first look into how to pack $B_{p, j}$ into $\tilde{B}_{p, j}$.
+<br>
+# TODO: add diagram
+<br>
+To do this, we shall first loop over the micro-panels that need
+to be packed and then pack the micro-panel into
+$\tilde{B}_{p, j}$.<span class="sidemark"></span>
+<span class="sidenote">Note that in order to keep the packed panels uniform in size,
+we need to pad the thinner micro-panel using zeroes, as shown in
+the implementation of <code>PackMicroPanelB_KCxNR</code>.</span>
+<pre><code class="language-c">void PackPanelB_KCxNC(int k, int n, double* B, int ldB, double* Btilde) {
+  for (int j = 0; j &lt; n; j += NR) {
+    int jb = min(NR, n - j);
+
+    PackMicroPanelB_KCxNR(k, jb, &amp;beta(0, j), ldB, Btilde);
+    Btilde += k * jb;
+  }
+}</code></pre>
+
+<pre><code class="language-c">void PackMicroPanelB_KCxNR(int k, int n, double* B, int ldB, double* Btilde) {
+  if (n == NR) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int j = 0; j &lt; NR; j++) {
+        *Btilde++ = beta(p, j);
+      }
+    }
+  } else {
+    for (int p = 0; p &lt; k; p++) {
+      for (int j = 0; j &lt; n; j++) {
+        *Btilde++ = beta(p, j);
+      }
+      for (int j = n; j &lt; NR; j++) {
+        *Btilde++ = 0.0;
+      }
+    }
+  }
+}</code></pre>
+As a remark, you should note that $B_{p, j}$ is actually packed into
+$\tilde{B}_{p, j}$ in a row-major order.
+</p>
+
+<p>
+Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
+
+<pre><code class="language-c">void PackBlockA_MCxKC(int m, int k, double* A, int ldA, double* Atilde) {
+  for (int i = 0; i &lt; m; i += MR) {
+    int ib = min(MR, m - i);
+
+    PackMicroPanelA_MRxKC(ib, k, &amp;alpha(i, 0), ldA, Atilde);
+    Atilde += ib * k;
+  }
+}</code></pre>
+<pre><code class="language-c">void PackMicroPanelA_MRxKC(int m, int k, double* A, int ldA, double* Atilde) {
+  if (m == MR) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int i = 0; i &lt; MR; i++) {
+        *Atilde++ = alpha(i, p);
+      }
+    }
+  } else {
+    for (int p = 0; p &lt; k; p++) {
+      for (int i = 0; i &lt; m; i++) {
+        *Atilde++ = alpha(i, p);
+      }
+      for (int i = m; i &lt; MR; i++) {
+        *Atilde++ = 0.0;
+      }
+    }
+  }
+}</code></pre>
+
+As a remark, you should note that $A_{i, p}$ is actually packed into
+$\tilde{A}_{i, p}$ in a column-major order.
+</p>
+
+<p>
+Let's now implement packing into the five-loops around the micro-kernel.
+The outermost, i.e., <code>LoopFive</code>, remains identical
+<pre><code class="language-c">void LoopFive(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NC) {
+    int jb = min(NC, n - j);
+    LoopFour(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
+  }
+}</code></pre>
+
+We shall now pack $B_{p, j}$ into $\tilde{B}_{p, j}$ in
+<code>LoopFour</code> and use the packed micro-panel
+<code>Btilde</code> instead.
+<pre><code class="language-c">void LoopFour(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* B,
+    int ldB,
+    double* C,
+    int ldC
+) {
+  double* Btilde = (double*)malloc(KC * NC * sizeof(double));
+
+  for (int p = 0; p &lt; k; p += KC) {
+    int pb = min(KC, k - p);
+    PackPanelB_KCxNC(pb, n, &amp;beta(p, 0), ldB, Btilde);
+    LoopThree(m, n, pb, &amp;alpha(0, p), ldA, Btilde, C, ldC);
+  }
+
+  free(Btilde);
+}</code></pre>
+
+We shall now pack $A_{i, p}$ into $\tilde{A}_{i, p}$ in
+<code>LoopThree</code> and use the packed micro-panel
+<code>Atilde</code> instead.
+<pre><code class="language-c">void LoopThree(
+    int m,
+    int n,
+    int k,
+    double* A,
+    int ldA,
+    double* Btilde,
+    double* C,
+    int ldC
+) {
+  double* Atilde = (double*)malloc(MC * KC * sizeof(double));
+
+  for (int i = 0; i &lt; m; i += MC) {
+    int ib = min(MC, m - i);
+    PackBlockA_MCxKC(ib, k, &amp;alpha(i, 0), ldA, Atilde);
+    LoopTwo(ib, n, k, Atilde, Btilde, &amp;gamma(i, 0), ldC);
+  }
+
+  free(Atilde);
+}</code></pre>
+
+We shall now loop over the $k_C \times n_R$ micro-panels of $\tilde{B}_{p, j}$
+and pass them into <code>LoopOne</code>.
+<pre><code class="language-c">void LoopTwo(
+    int m,
+    int n,
+    int k,
+    double* Atilde,
+    double* Btilde,
+    double* C,
+    int ldC
+) {
+  for (int j = 0; j &lt; n; j += NR) {
+    int jb = min(NR, n - j);
+    LoopOne(m, jb, k, Atilde, &amp;Btilde[j * k], &amp;gamma(0, j), ldC);
+  }
+}</code></pre>
+
+We shall now loop over $m_R \times k_C$ micro-panels of $\tilde{A}_{i, p}$
+and pass it, along with the micro-panel of $\tilde{B}_{p, j}$ from previous loop,
+into the micro-kernel.
+<pre><code class="language-c">void LoopOne(
+    int m,
+    int n,
+    int k,
+    double* Atilde,
+    double* MicroPanelB,
+    double* C,
+    int ldC
+) {
+  for (int i = 0; i &lt; m; i += MR) {
+    int ib = min(MR, m - i);
+    Gemm_MRxNRKernel_Packed(k, &amp;Atilde[i * k], MicroPanelB, &amp;gamma(i, 0), ldC);
+  }
+}</code></pre>
+
+<br>
+# TODO: add remark to bloops
+<br>
+
+[remark]
+If you've reached this till point, congratulations! You've achieved an insane
+feat. Instead of moving onto the next section right away, i.e.,
+writing the packed micro-kernel, I'd like you to take your time and comprehend
+completely how packing works. This was the section that took me the most time
+to understand. I had to re-read the previous sections at least twice before
+I finally got the hang of how packing works. However, once you do understand
+the underlying logic, it's incredibly simple and intuitive. In fact,
+I can write a pseudo-code for implementing packing right off the bat without
+having to refer to this code -- and so should you given that you've understood
+the logic properly!
+[/remark]
+</p>
+
+<p>
+To finish, we shall implement a micro-kernel that uses $\tilde{A}_{i, p}$
+and $\tilde{B}_{p, j}$. The logic remains the same as the previous
+implementation; so, I shall only show the final micro-kernel
+<pre><code class="language-c">void Gemm_MRxNRKernel_Packed(
+    int k,
+    double* MP_A,
+    double* MP_B,
+    double* C,
+    int ldC
+) {
+  __m256d gamma_0123_0 = _mm256_loadu_pd(&amp;gamma(0, 0));
+  __m256d gamma_0123_1 = _mm256_loadu_pd(&amp;gamma(0, 1));
+  __m256d gamma_0123_2 = _mm256_loadu_pd(&amp;gamma(0, 2));
+  __m256d gamma_0123_3 = _mm256_loadu_pd(&amp;gamma(0, 3));
+
+  __m256d beta_p_j;
+
+  for (int p = 0; p &lt; k; p++) {
+    __m256d alpha_0123_p = _mm256_loadu_pd(MP_A);
+
+    beta_p_j = _mm256_broadcast_sd(MP_B);
+    gamma_0123_0 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_0);
+
+    beta_p_j = _mm256_broadcast_sd(MP_B + 1);
+    gamma_0123_1 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_1);
+
+    beta_p_j = _mm256_broadcast_sd(MP_B + 2);
+    gamma_0123_2 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_2);
+
+    beta_p_j = _mm256_broadcast_sd(MP_B + 3);
+    gamma_0123_3 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_3);
+
+    MP_A += MR;
+    MP_B += NR;
+  }
+
+  _mm256_storeu_pd(&amp;gamma(0, 0), gamma_0123_0);
+  _mm256_storeu_pd(&amp;gamma(0, 1), gamma_0123_1);
+  _mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
+  _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);
+}</code></pre>
+</p>
+
+<p>
+Let us now check the improvement after packing has been introduced.
+Now that we've introduced packing, our parameters $m_C$ and $k_C$ need
+to be re-calibrated. We shall do this by autotuning using
+the implementation with five-loops with packing around the micro-kernel.
 </p>
   </body>
 </html>
