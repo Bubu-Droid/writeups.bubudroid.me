@@ -232,7 +232,7 @@ parameters is referred to as [b]autotuning[/b].
 <br>
 [img src=static/mc_kc.png width=90 caption="Heatmap of empirical test for choosing best MC and KC parameters"][/img]
 <br>
-The plot above suggests us to choose $m_C=488$ and $k_C=44$.
+The plot above suggests us to choose $m_C=504$ and $k_C=44$.
 Let's view the change in performance after tuning the parameters.
 [img src=static/tuned.png width=90 caption="Change in performance after empirically tuning MC and KC"][/img]
 </p>
@@ -683,7 +683,14 @@ void Gemm_MRxNRKernel_Packed(
 
 <p>
 Let us now check the improvement after packing has been introduced.
+[img src=static/packing.png width=90 caption="Performance gain after introducing packing"][/img]
+The weird dips are gone! We're also insanely close to our reference implementation!
 Now that we've introduced packing, our parameters $m_C$ and $k_C$ need
 to be re-calibrated. We shall do this by autotuning using
-the implementation with five-loops with packing around the micro-kernel.
+the implementation with five-loops and packing around the micro-kernel.
+[img src=static/mc_kc_packed.png width=90 caption="Heatmap of empirical test for choosing best MC and KC parameters after packing"][/img]
+Our best performing parameters are $m_C = 192$ and $k_C = 120$. Let us
+update the old parameters and re-plot the implementation.
+[img src=static/packing_tuned.png width=90 caption="Performance gain after autotuning MC and KC for packed implementation"][/img]
+Voila! We beat our reference implementation! xD
 </p>

@@ -308,7 +308,7 @@ parameters is referred to as <strong>autotuning</strong>.
 <figcaption>Heatmap of empirical test for choosing best MC and KC parameters</figcaption>
 </figure>
 <br>
-The plot above suggests us to choose $m_C=488$ and $k_C=44$.
+The plot above suggests us to choose $m_C=504$ and $k_C=44$.
 Let's view the change in performance after tuning the parameters.
 <figure>
 <img src="static/tuned.png" style="width: 90%; height: auto;">
@@ -730,9 +730,25 @@ implementation; so, I shall only show the final micro-kernel
 
 <p>
 Let us now check the improvement after packing has been introduced.
+<figure>
+<img src="static/packing.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after introducing packing</figcaption>
+</figure>
+The weird dips are gone! We're also insanely close to our reference implementation!
 Now that we've introduced packing, our parameters $m_C$ and $k_C$ need
 to be re-calibrated. We shall do this by autotuning using
-the implementation with five-loops with packing around the micro-kernel.
+the implementation with five-loops and packing around the micro-kernel.
+<figure>
+<img src="static/mc_kc_packed.png" style="width: 90%; height: auto;">
+<figcaption>Heatmap of empirical test for choosing best MC and KC parameters after packing</figcaption>
+</figure>
+Our best performing parameters are $m_C = 192$ and $k_C = 120$. Let us
+update the old parameters and re-plot the implementation.
+<figure>
+<img src="static/packing_tuned.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after autotuning MC and KC for packed implementation</figcaption>
+</figure>
+Voila! We beat our reference implementation! xD
 </p>
   </body>
 </html>
