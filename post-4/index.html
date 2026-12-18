@@ -114,13 +114,17 @@ imposed in the previous post:
 and main memory.</li>
 <li>Data movement and computation cannot overlap.</li>
 </ul>
+<figure>
+<img src="static/complete-memory-model.png" style="width: 70%; height: auto;">
+<figcaption>Performance gain after introducing cache-blocking</figcaption>
+</figure>
 </p>
 
 
 <p>
 The crux of cache blocking is bringing in essential
 (but larger than those of used for registers) blocks of sub-matrices of
-$A$, $B$, and $C$ and store them into the cache layer,
+$A$, $B$, and $C$ and storing them into the cache layer,
 thereby helping in reducing the latency of bringing in data from the memory
 every time we need to perform operations in new blocks.
 My architecture has 512 KBs of L2 cache memory. So, the largest dimension $n$
@@ -224,11 +228,17 @@ for $m_C$, $k_C$, and $n_C$.
 </p>
 
 <p>
-Consider the case $m_C = n_C = k_C = 4 \times m_R$. Consider the following
+Consider the case $m_C = n_C = k_C = 4 \times m_R$ and the following
 illustration for <code>JI_4x4Kernel</code>:
-<br>
-# TODO: add image, pg - 138
-<br>
+
+<figure class="figure-grid">
+  <img src="static/ji4x4-1.png">
+  <img src="static/ji4x4-2.png">
+  <img src="static/ji4x4-3.png">
+  <img src="static/ji4x4-4.png">
+  <figcaption>Impelentation of 4x4 kernel with each image corresponding to a value of J</figcaption>
+</figure>
+
 We can note that the $m_R \times n_R$ micro-tile of $C_{i, j}$ isn't
 used any further once it has been updated. Further, the $k_C \times n_R$
 micro-panel of $B_{p, j}$ isn't used any further once the
@@ -241,12 +251,13 @@ in the cache. What this essentially means is that the size of $n_C$ isn't
 really relevant and can be set to value that suits us. Furthermore,
 by not storing the entire sub-matrices $B_{p, j}$ and $C_{i, j}$, we
 can encourage the dimension of $A_{i, j}$ stored in the cache to be larger,
-which effectively aids the flops/load ratio
+which effectively aids the flops/load ratio:
 \[
 \frac{2m_Ck_Cn}{(2m_Cn + m_Ck_C + k_Cn)}.
 \]
 Setting $m_C = k_C = b$ for simplicity, this ratio is approximately equal
-to $\frac{2b}{3}$ for large enough $n$.
+to $\frac{2b}{3}$ for large enough $n$, which is higher than the previous
+$\frac{b}{2}$.
 </p>
 
 <p>
@@ -319,9 +330,12 @@ Let's view the change in performance after tuning the parameters.
 <p>
 Here is a visual representation as to how the five-loop kernel
 <code>Gemm_JPI_JI_MRxNRKernel.c</code> works.
-<br>
-# TODO: add diagram - figure 3.2.9 pg - 144
-<br>
+
+<figure>
+<img src="static/five-loops-unpacked-overview.png" style="width: 70%; height: auto;">
+<figcaption>Five loops around the micro-kernel</figcaption>
+</figure>
+
 The illustration of the five-loop GEMM around the micro-kernel
 can be broken down into individual steps.<span class="sidemark"></span>
 <span class="sidenote">In order to best understand this implementation,
@@ -329,6 +343,10 @@ take a pen and a copy, and try to unravel the loops around the micro-kernel,
 one by one, by following the illustration and scribbling on it what each loop
 does at a step.</span>
 
+<figure>
+<img src="static/five-loops-unpacked-1.png" style="width: 70%; height: auto;">
+<figcaption>First loop in the five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopFive(
     int m,
     int n,
@@ -345,6 +363,11 @@ does at a step.</span>
     LoopFour(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
   }
 }</code></pre>
+
+<figure>
+<img src="static/five-loops-unpacked-2.png" style="width: 70%; height: auto;">
+<figcaption>Second loop in the five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopFour(
     int m,
     int n,
@@ -362,6 +385,10 @@ does at a step.</span>
   }
 }</code></pre>
 
+<figure>
+<img src="static/five-loops-unpacked-3.png" style="width: 70%; height: auto;">
+<figcaption>Third loop in the five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopThree(
     int m,
     int n,
@@ -379,7 +406,10 @@ does at a step.</span>
   }
 }</code></pre>
 
-<pre><code class="language-c">void LoopTwo(
+<figure>
+<img src="static/five-loops-unpacked-4.png" style="width: 70%; height: auto;">
+<figcaption>Fourth loop in the five-loop implementation</figcaption>
+</figure> <pre><code class="language-c">void LoopTwo(
     int m,
     int n,
     int k,
@@ -396,6 +426,10 @@ does at a step.</span>
   }
 }</code></pre>
 
+<figure>
+<img src="static/five-loops-unpacked-5.png" style="width: 70%; height: auto;">
+<figcaption>Fifth loop in the five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopOne(
     int m,
     int n,
@@ -433,10 +467,14 @@ We had previously noted that the leading dimension of a sub-matrix
 remains the same as that of the parent matrix. So, when we run at the
 end of a column of $A_{i, p}$, the processor has to take a <em>stride</em>
 of length <code>ldA</code> in order to fetch the next column.
-This would've be so much better if we could store the columns of $A_{i, p}$
+This would've been so much better if we could store the columns of $A_{i, p}$
 contiguously instead of having to take a <code>ldA</code> stride
 every time we wanted to fetch a new column. This is the underlying mechanism
 of <strong>packing</strong>.
+<figure>
+<img src="static/unpacked-cache-block.png" style="width: 90%; height: auto;">
+<figcaption>Illustration of memory stride in unpacked cache block</figcaption>
+</figure>
 </p>
 
 <p>
@@ -473,9 +511,12 @@ $\beta_{p, j}$ results in cache-misses, thus completely defeating the
 purpose of cache pre-fetching. It would've been so much better if
 the leading dimension of $A_{i, p}$ were $m_R$ and $B_{p, j}$ were
 stored in a row-major order with leading dimension $n_R$.
-<br>
-# TODO: add image here
-<br>
+
+<figure class="figure-row">
+  <img src="static/packing-a.jpg" alt="Packing a block of A into micro-panels of height m_R">
+  <img src="static/packing-b.jpg" alt="Packing a panel of B into micro-panels of width n_R">
+  <figcaption>Packing of $m_R \times k_C$ micro-panels of $A_{i, p}$ and $k_C \times n_R$ micro-panels of $B_{p, j}$</figcaption>
+</figure>
 </p>
 
 <p>
@@ -488,9 +529,12 @@ stride through memory to access data.
 
 <p>
 We shall first look into how to pack $B_{p, j}$ into $\tilde{B}_{p, j}$.
-<br>
-# TODO: add diagram
-<br>
+
+<figure>
+<img src="static/packing-bpj.png" style="width: 70%; height: auto;">
+<figcaption>Packing $B_{p, j}$</figcaption>
+</figure>
+
 To do this, we shall first loop over the micro-panels that need
 to be packed and then pack the micro-panel into
 $\tilde{B}_{p, j}$.<span class="sidemark"></span>
@@ -531,6 +575,11 @@ $\tilde{B}_{p, j}$ in a row-major order.
 <p>
 Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
 
+<figure>
+<img src="static/packing-aip.png" style="width: 70%; height: auto;">
+<figcaption>Packing $A_{i, p}$</figcaption>
+</figure>
+
 <pre><code class="language-c">void PackBlockA_MCxKC(int m, int k, double* A, int ldA, double* Atilde) {
   for (int i = 0; i &lt; m; i += MR) {
     int ib = min(MR, m - i);
@@ -539,6 +588,7 @@ Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
     Atilde += ib * k;
   }
 }</code></pre>
+
 <pre><code class="language-c">void PackMicroPanelA_MRxKC(int m, int k, double* A, int ldA, double* Atilde) {
   if (m == MR) {
     for (int p = 0; p &lt; k; p++) {
@@ -565,6 +615,11 @@ $\tilde{A}_{i, p}$ in a column-major order.
 <p>
 Let's now implement packing into the five-loops around the micro-kernel.
 The outermost, i.e., <code>LoopFive</code>, remains identical
+
+<figure>
+<img src="static/five-loops-packed-1.png" style="width: 70%; height: auto;">
+<figcaption>First loop in the packed five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopFive(
     int m,
     int n,
@@ -585,6 +640,11 @@ The outermost, i.e., <code>LoopFive</code>, remains identical
 We shall now pack $B_{p, j}$ into $\tilde{B}_{p, j}$ in
 <code>LoopFour</code> and use the packed micro-panel
 <code>Btilde</code> instead.
+
+<figure>
+<img src="static/five-loops-packed-2.png" style="width: 70%; height: auto;">
+<figcaption>Second loop in the packed five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopFour(
     int m,
     int n,
@@ -610,6 +670,12 @@ We shall now pack $B_{p, j}$ into $\tilde{B}_{p, j}$ in
 We shall now pack $A_{i, p}$ into $\tilde{A}_{i, p}$ in
 <code>LoopThree</code> and use the packed micro-panel
 <code>Atilde</code> instead.
+
+
+<figure>
+<img src="static/five-loops-packed-3.png" style="width: 70%; height: auto;">
+<figcaption>Third loop in the packed five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopThree(
     int m,
     int n,
@@ -633,6 +699,11 @@ We shall now pack $A_{i, p}$ into $\tilde{A}_{i, p}$ in
 
 We shall now loop over the $k_C \times n_R$ micro-panels of $\tilde{B}_{p, j}$
 and pass them into <code>LoopOne</code>.
+
+<figure>
+<img src="static/five-loops-packed-4.png" style="width: 70%; height: auto;">
+<figcaption>Fourth loop in the packed five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopTwo(
     int m,
     int n,
@@ -651,6 +722,11 @@ and pass them into <code>LoopOne</code>.
 We shall now loop over $m_R \times k_C$ micro-panels of $\tilde{A}_{i, p}$
 and pass it, along with the micro-panel of $\tilde{B}_{p, j}$ from previous loop,
 into the micro-kernel.
+
+<figure>
+<img src="static/five-loops-packed-5.png" style="width: 70%; height: auto;">
+<figcaption>Fifth loop in the packed five-loop implementation</figcaption>
+</figure>
 <pre><code class="language-c">void LoopOne(
     int m,
     int n,
@@ -666,11 +742,8 @@ into the micro-kernel.
   }
 }</code></pre>
 
-<br>
-# TODO: add remark to bloops
-<br>
-
-[remark]
+<div class="boxremark">
+<span class="title-inline">Remark.</span>
 If you've reached this till point, congratulations! You've achieved an insane
 feat. Instead of moving onto the next section right away, i.e.,
 writing the packed micro-kernel, I'd like you to take your time and comprehend
@@ -681,7 +754,7 @@ the underlying logic, it's incredibly simple and intuitive. In fact,
 I can write a pseudo-code for implementing packing right off the bat without
 having to refer to this code -- and so should you given that you've understood
 the logic properly!
-[/remark]
+</div>
 </p>
 
 <p>

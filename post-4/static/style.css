@@ -1,1 +1,45 @@
-@import "../../post.css";
+@import url("../../post.css");
+
+:root {
+  --diagram-filter: none;
+}
+
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.figure-grid img {
+  width: 100%;
+  height: auto;
+}
+
+.figure-grid figcaption {
+  grid-column: 1 / -1;
+}
+
+.figure-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.figure-row img {
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.figure-row figcaption {
+  flex-basis: 100%;
+}
+
+@media (width <= 560px) {
+  .figure-grid {
+    grid-template-columns: 1fr;
+  }
+}
