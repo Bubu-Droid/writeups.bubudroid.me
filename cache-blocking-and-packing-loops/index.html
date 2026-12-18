@@ -1,4 +1,74 @@
-[h1]meow[/h1]
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bloops Preview</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="https://avatar.artofproblemsolving.com/avatar_778606.png"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
+      integrity="sha384-M0GSf48HLWBBgQ/KARCdcZIaQkGPHFbmTLg1UcXDue0b7EAaFO/f/zo2ooDJqDvj"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day");
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+      integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      addEventListener("DOMContentLoaded", () => hljs.highlightAll());
+    </script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: { "[+]": [["$", "$"]] },
+        },
+        svg: {
+          fontCache: "global",
+        },
+        output: {
+          displayOverflow: "linebreak",
+          linebreaks: {
+            inline: true,
+            width: "100%",
+            lineleading: 0.2,
+            LinebreakVisitor: null,
+          },
+        },
+      };
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js"
+      integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4"
+      crossorigin="anonymous"
+    ></script>
+    <script src="static/script.js" defer></script>
+  </head>
+  <body>
+    <h1>Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel</h1>
 
 <p>
 In this post, we shall take off the final layer of abstraction between
@@ -12,9 +82,12 @@ the number of CPU pins also creates a bottleneck; however, you can have
 only so many CPU pins. In order to overcome this, modern processors employ
 a hierarchy of cache memories that sit between the registers and the
 main memory. You can view the memory layout for your CPU architecture
-using [code mode=inline]lstopo[/code]. Here is the memory layout for
+using <code>lstopo</code>. Here is the memory layout for
 my Ryzen 7 7735HS CPU:
-[img src=static/memory-layout.svg width=90 caption="Memory layout of Ryzen 7 7735HS CPU"][/img]
+<figure>
+<img src="static/memory-layout.svg" style="width: 90%; height: auto;">
+<figcaption>Memory layout of Ryzen 7 7735HS CPU</figcaption>
+</figure>
 For my CPU, there are $8$ cores in total and each core has three levels of cache:
 32 KBs of L1 cache (or more precisely, L1d cache), 512 KBs of L2 cache, and
 16 MBs of L3 cache.
@@ -22,14 +95,12 @@ For my CPU, there are $8$ cores in total and each core has three levels of cache
 
 <p>
 The CPU caches retain data based on
-[url link=https://en.wikipedia.org/wiki/Cache_replacement_policies]cache replacement policies[/url]
+<a href="https://en.wikipedia.org/wiki/Cache_replacement_policies" target="_blank">cache replacement policies</a>
 which are tailored to the architecture. When we use “the cache,” we shall typically
 refer to the L2 cache. For our purpose, we shall assume that the cache uses
-some LRU[sidemark][/sidemark] based cache replacement policy.
-[sidenote]
-LRU stands for [u]L[/u]east [u]R[/u]ecently [u]U[/u]sed. In an LRU based policy,
-the data which is least recently used is evicted out of the cache blocks.
-[/sidenote]
+some LRU<span class="sidemark"></span> based cache replacement policy.
+<span class="sidenote">LRU stands for <u>L</u>east <u>R</u>ecently <u>U</u>sed. In an LRU based policy,
+the data which is least recently used is evicted out of the cache blocks.</span>
 By ordering the computations carefully, we can encourage intended data to be
 retained in the cache for a longer period.
 </p>
@@ -37,13 +108,16 @@ retained in the cache for a longer period.
 <p>
 For this post, we shall refine the assumptions on memory that we had
 imposed in the previous post:
-[list]
-[*]Our processor has only one core.[/*]
-[*]The core has three levels of memory: registers, a cache memory,
-and main memory.[/*]
-[*]Data movement and computation cannot overlap.[/*]
-[/list]
-[img src=static/complete-memory-model.png width=70 caption="Performance gain after introducing cache-blocking"][/img]
+<ul>
+<li>Our processor has only one core.</li>
+<li>The core has three levels of memory: registers, a cache memory,
+and main memory.</li>
+<li>Data movement and computation cannot overlap.</li>
+</ul>
+<figure>
+<img src="static/complete-memory-model.png" style="width: 70%; height: auto;">
+<figcaption>Performance gain after introducing cache-blocking</figcaption>
+</figure>
 </p>
 
 
@@ -58,11 +132,11 @@ of three identical square matrices filled with doubles, that can be
 embedded into the L2 cache layer is
 $\left\lfloor\sqrt{\frac{512 \times 1024}{8 \times 3}}\right\rfloor = 147$.
 For our purpose, we are going to use the size to be the largest multiple
-of $24$ smaller than $147$ which is $144$.[sidemark][/sidemark]
-[sidenote]This is primarily for ease in benchmarking and doesn't have
+of $24$ smaller than $147$ which is $144$.<span class="sidemark"></span>
+<span class="sidenote">This is primarily for ease in benchmarking and doesn't have
 any theoretical reasoning. Since the micro-kernel which we shall be using
 is of size $8 \times 6$, we want both $8$ and $6$ to divide the
-dimension of the sub-matrices.[/sidenote]
+dimension of the sub-matrices.</span>
 </p>
 
 <p>
@@ -70,8 +144,7 @@ A naive approach is to partition $A$ into sub-matrices $A_{i, p}$ of
 dimension $m_C \times k_C$, $B$ into sub-matrices $B_{p, j}$ of dimension
 $k_C \times n_C$, and $C$ into sub-matrices $C_{i, j}$ of dimension
 $m_C \times n_C$.
-[code lang=c]
-#define MC 144
+<pre><code class="language-c">#define MC 144
 #define NC 144
 #define KC 144
 
@@ -86,31 +159,33 @@ void MyGemm(
     double* C,
     int ldC
 ) {
-  for (int i = 0; i < m; i += MC) {
+  for (int i = 0; i &lt; m; i += MC) {
     int ib = min(MC, m - i);
-    for (int j = 0; j < n; j += NC) {
+    for (int j = 0; j &lt; n; j += NC) {
       int jb = min(NC, n - j);
-      for (int p = 0; p < k; p += KC) {
+      for (int p = 0; p &lt; k; p += KC) {
         int pb = min(KC, k - p);
         Gemm_JI_MRxNRKernel(
             ib,
             jb,
             pb,
-            &alpha(i, p),
+            &amp;alpha(i, p),
             ldA,
-            &beta(p, j),
+            &amp;beta(p, j),
             ldB,
-            &gamma(i, j),
+            &amp;gamma(i, j),
             ldC
         );
       }
     }
   }
-}
-[/code]
+}</code></pre>
 The following plot shows the comparison between all possible loop orderings
-of the outer [code mode=inline]IJP[/code] loop.
-[img src=static/blocking_gain.png width=90 caption="Performance gain after introducing cache-blocking"][/img]
+of the outer <code>IJP</code> loop.
+<figure>
+<img src="static/blocking_gain.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after introducing cache-blocking</figcaption>
+</figure>
 </p>
 
 <p>
@@ -124,14 +199,14 @@ operation with data present in the cache.
 <p>
 We shall now compute the computational and data movement cost of our
 latest implementation.
-[list]
-[*]$m_Cn_C\beta_{C \leftrightarrow M}$ to load $C_{i, j}$ into cache.[/*]
-[*]$m_Ck_C\beta_{C \leftrightarrow M}$ to load $A_{i, p}$ into cache.[/*]
-[*]$k_Cn_C\beta_{C \leftrightarrow M}$ to load $B_{p, j}$ into cache.[/*]
-[*]$2m_Ck_Cn_C\gamma_C$ to perform
-$C_{i, j} \leftarrow A_{i, p} B_{p, j} + C_{i, j}$.[/*]
-[*]$m_Cn_C\beta_{C \leftrightarrow M}$ to move $C_{i, j}$ back to memory.[/*]
-[/list]
+<ul>
+<li>$m_Cn_C\beta_{C \leftrightarrow M}$ to load $C_{i, j}$ into cache.</li>
+<li>$m_Ck_C\beta_{C \leftrightarrow M}$ to load $A_{i, p}$ into cache.</li>
+<li>$k_Cn_C\beta_{C \leftrightarrow M}$ to load $B_{p, j}$ into cache.</li>
+<li>$2m_Ck_Cn_C\gamma_C$ to perform
+$C_{i, j} \leftarrow A_{i, p} B_{p, j} + C_{i, j}$.</li>
+<li>$m_Cn_C\beta_{C \leftrightarrow M}$ to move $C_{i, j}$ back to memory.</li>
+</ul>
 After summing them up, we conclude that
 $(2m_Cn_C + m_Ck_C + k_Cn_C)\beta_{C \leftrightarrow M}$ is the overhead and
 $2m_Cn_Ck_C\gamma_{C}$ is the time spent in useful computation.
@@ -154,7 +229,7 @@ for $m_C$, $k_C$, and $n_C$.
 
 <p>
 Consider the case $m_C = n_C = k_C = 4 \times m_R$ and the following
-illustration for [code mode=inline]JI_4x4Kernel[/code]:
+illustration for <code>JI_4x4Kernel</code>:
 
 <figure class="figure-grid">
   <img src="static/ji4x4-1.png">
@@ -167,7 +242,7 @@ illustration for [code mode=inline]JI_4x4Kernel[/code]:
 We can note that the $m_R \times n_R$ micro-tile of $C_{i, j}$ isn't
 used any further once it has been updated. Further, the $k_C \times n_R$
 micro-panel of $B_{p, j}$ isn't used any further once the
-loop for [code mode=inline]J[/code] corresponding to it is over.
+loop for <code>J</code> corresponding to it is over.
 Only the $m_C \times k_C$ sub-matrix $A_{i, p}$ of $A$ needs to be in the
 cache. This suggests that we can store micro-panels of $B_{p, j}$ instead of
 storing the entire sub-matrix $B_{p, j}$. Similarly, we can just store
@@ -187,13 +262,12 @@ $\frac{b}{2}$.
 
 <p>
 Since we aren't blocking using $n_C$, this allows us to merge the inner
-[code mode=inline]J[/code] loop of [code mode=inline]PIJ[/code] and
-outer [code mode=inline]J[/code] loop of [code mode=inline]JI_MRxNRKernel[/code],
-i.e., the code for [code mode=inline]PIJ_JI_8x6Kernel[/code] can now be simplified
-into [code mode=inline]PI_JI_8x6Kernel[/code] without having to trade off
+<code>J</code> loop of <code>PIJ</code> and
+outer <code>J</code> loop of <code>JI_MRxNRKernel</code>,
+i.e., the code for <code>PIJ_JI_8x6Kernel</code> can now be simplified
+into <code>PI_JI_8x6Kernel</code> without having to trade off
 performance.
-[code lang=c]
-#define MC 144
+<pre><code class="language-c">#define MC 144
 #define NC 144
 #define KC 144
 
@@ -208,59 +282,72 @@ void MyGemm(
     double* C,
     int ldC
 ) {
-  for (int p = 0; p < k; p += KC) {
+  for (int p = 0; p &lt; k; p += KC) {
     int pb = min(KC, k - p);
-    for (int i = 0; i < m; i += MC) {
+    for (int i = 0; i &lt; m; i += MC) {
       int ib = min(MC, m - i);
       Gemm_JI_MRxNRKernel(
           ib,
           n,
           pb,
-          &alpha(i, p),
+          &amp;alpha(i, p),
           ldA,
-          &beta(p, 0),
+          &amp;beta(p, 0),
           ldB,
-          &gamma(i, 0),
+          &amp;gamma(i, 0),
           ldC
       );
     }
   }
-}
-[/code]
+}</code></pre>
 
-We can note in the plot below that [code mode=inline]PJI_JI_8x6[/code]
-yields a similar performance as that of [code mode=inline]PI_JI_8x6[/code],
+We can note in the plot below that <code>PJI_JI_8x6</code>
+yields a similar performance as that of <code>PI_JI_8x6</code>,
 as desired.
-[img src=static/pi_ji.png width=90 caption="Performance comparison between PJI_JI_8x6 and PI_JI_8x6"][/img]
+<figure>
+<img src="static/pi_ji.png" style="width: 90%; height: auto;">
+<figcaption>Performance comparison between PJI_JI_8x6 and PI_JI_8x6</figcaption>
+</figure>
 As discussed earlier, we can now increase the size of the $m_C \times k_C$
 sub-matrix $A_{i, p}$. We shall do so by testing over a large range of choices
 for the tuple $(m_C, k_C)$
 with $m = n = k = 960$. This methodology of empirically choosing the best
-parameters is referred to as [b]autotuning[/b].
+parameters is referred to as <strong>autotuning</strong>.
 <br>
-[img src=static/mc_kc.png width=90 caption="Heatmap of empirical test for choosing best MC and KC parameters"][/img]
+<figure>
+<img src="static/mc_kc.png" style="width: 90%; height: auto;">
+<figcaption>Heatmap of empirical test for choosing best MC and KC parameters</figcaption>
+</figure>
 <br>
 The plot above suggests us to choose $m_C=504$ and $k_C=44$.
 Let's view the change in performance after tuning the parameters.
-[img src=static/tuned.png width=90 caption="Change in performance after empirically tuning MC and KC"][/img]
+<figure>
+<img src="static/tuned.png" style="width: 90%; height: auto;">
+<figcaption>Change in performance after empirically tuning MC and KC</figcaption>
+</figure>
 </p>
 
 <p>
 Here is a visual representation as to how the five-loop kernel
-[code mode=inline]Gemm_JPI_JI_MRxNRKernel.c[/code] works.
+<code>Gemm_JPI_JI_MRxNRKernel.c</code> works.
 
-[img src=static/five-loops-unpacked-overview.png width=70 caption="Five loops around the micro-kernel"][/img]
+<figure>
+<img src="static/five-loops-unpacked-overview.png" style="width: 70%; height: auto;">
+<figcaption>Five loops around the micro-kernel</figcaption>
+</figure>
 
 The illustration of the five-loop GEMM around the micro-kernel
-can be broken down into individual steps.[sidemark][/sidemark]
-[sidenote]In order to best understand this implementation,
+can be broken down into individual steps.<span class="sidemark"></span>
+<span class="sidenote">In order to best understand this implementation,
 take a pen and a copy, and try to unravel the loops around the micro-kernel,
 one by one, by following the illustration and scribbling on it what each loop
-does at a step.[/sidenote]
+does at a step.</span>
 
-[img src=static/five-loops-unpacked-1.png width=70 caption="First loop in the five-loop implementation"][/img]
-[code lang=c]
-void LoopFive(
+<figure>
+<img src="static/five-loops-unpacked-1.png" style="width: 70%; height: auto;">
+<figcaption>First loop in the five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopFive(
     int m,
     int n,
     int k,
@@ -271,16 +358,17 @@ void LoopFive(
     double* C,
     int ldC
 ) {
-  for (int j = 0; j < n; j += NC) {
+  for (int j = 0; j &lt; n; j += NC) {
     int jb = min(NC, n - j);
-    LoopFour(m, jb, k, A, ldA, &beta(0, j), ldB, &gamma(0, j), ldC);
+    LoopFour(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
   }
-}
-[/code]
+}</code></pre>
 
-[img src=static/five-loops-unpacked-2.png width=70 caption="Second loop in the five-loop implementation"][/img]
-[code lang=c]
-void LoopFour(
+<figure>
+<img src="static/five-loops-unpacked-2.png" style="width: 70%; height: auto;">
+<figcaption>Second loop in the five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopFour(
     int m,
     int n,
     int k,
@@ -291,16 +379,17 @@ void LoopFour(
     double* C,
     int ldC
 ) {
-  for (int p = 0; p < k; p += KC) {
+  for (int p = 0; p &lt; k; p += KC) {
     int pb = min(KC, k - p);
-    LoopThree(m, n, pb, &alpha(0, p), ldA, &beta(p, 0), ldB, C, ldC);
+    LoopThree(m, n, pb, &amp;alpha(0, p), ldA, &amp;beta(p, 0), ldB, C, ldC);
   }
-}
-[/code]
+}</code></pre>
 
-[img src=static/five-loops-unpacked-3.png width=70 caption="Third loop in the five-loop implementation"][/img]
-[code lang=c]
-void LoopThree(
+<figure>
+<img src="static/five-loops-unpacked-3.png" style="width: 70%; height: auto;">
+<figcaption>Third loop in the five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopThree(
     int m,
     int n,
     int k,
@@ -311,15 +400,16 @@ void LoopThree(
     double* C,
     int ldC
 ) {
-  for (int i = 0; i < m; i += MC) {
+  for (int i = 0; i &lt; m; i += MC) {
     int ib = min(MC, m - i);
-    LoopTwo(ib, n, k, &alpha(i, 0), ldA, B, ldB, &gamma(i, 0), ldC);
+    LoopTwo(ib, n, k, &amp;alpha(i, 0), ldA, B, ldB, &amp;gamma(i, 0), ldC);
   }
-}
-[/code]
+}</code></pre>
 
-[img src=static/five-loops-unpacked-4.png width=70 caption="Fourth loop in the five-loop implementation"][/img] [code lang=c]
-void LoopTwo(
+<figure>
+<img src="static/five-loops-unpacked-4.png" style="width: 70%; height: auto;">
+<figcaption>Fourth loop in the five-loop implementation</figcaption>
+</figure> <pre><code class="language-c">void LoopTwo(
     int m,
     int n,
     int k,
@@ -330,16 +420,17 @@ void LoopTwo(
     double* C,
     int ldC
 ) {
-  for (int j = 0; j < n; j += NR) {
+  for (int j = 0; j &lt; n; j += NR) {
     int jb = min(NR, n - j);
-    LoopOne(m, jb, k, A, ldA, &beta(0, j), ldB, &gamma(0, j), ldC);
+    LoopOne(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
   }
-}
-[/code]
+}</code></pre>
 
-[img src=static/five-loops-unpacked-5.png width=70 caption="Fifth loop in the five-loop implementation"][/img]
-[code lang=c]
-void LoopOne(
+<figure>
+<img src="static/five-loops-unpacked-5.png" style="width: 70%; height: auto;">
+<figcaption>Fifth loop in the five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopOne(
     int m,
     int n,
     int k,
@@ -350,12 +441,11 @@ void LoopOne(
     double* C,
     int ldC
 ) {
-  for (int i = 0; i < m; i += MR) {
+  for (int i = 0; i &lt; m; i += MR) {
     int ib = min(MR, m - i);
-    Gemm_MRxNRKernel(k, &alpha(i, 0), ldA, B, ldB, &gamma(i, 0), ldC);
+    Gemm_MRxNRKernel(k, &amp;alpha(i, 0), ldA, B, ldB, &amp;gamma(i, 0), ldC);
   }
-}
-[/code]
+}</code></pre>
 </p>
 
 <p>
@@ -368,20 +458,23 @@ as seen in the case of our reference implementation, BLIS.
 
 <p>
 Modern processors employ a mechanism known as
-[url link=https://en.wikipedia.org/wiki/Cache_prefetching]hardware pre-fetching[/url]
+<a href="https://en.wikipedia.org/wiki/Cache_prefetching" target="_blank">hardware pre-fetching</a>
 which tries to speculatively load data from memory into caches based
 on usage patterns. The processor organizes memory in terms of
-[url link=https://en.wikipedia.org/wiki/Page_(computer_memory)]pages[/url],
+<a href="https://en.wikipedia.org/wiki/Page_(computer_memory)" target="_blank">pages</a>,
 which is a contiguous block of $4$ KBs of memory.
 We had previously noted that the leading dimension of a sub-matrix
 remains the same as that of the parent matrix. So, when we run at the
-end of a column of $A_{i, p}$, the processor has to take a [i]stride[/i]
-of length [code mode=inline]ldA[/code] in order to fetch the next column.
+end of a column of $A_{i, p}$, the processor has to take a <em>stride</em>
+of length <code>ldA</code> in order to fetch the next column.
 This would've been so much better if we could store the columns of $A_{i, p}$
-contiguously instead of having to take a [code mode=inline]ldA[/code] stride
+contiguously instead of having to take a <code>ldA</code> stride
 every time we wanted to fetch a new column. This is the underlying mechanism
-of [b]packing[/b].
-[img src=static/unpacked-cache-block.png width=90 caption="Illustration of memory stride in unpacked cache block"][/img]
+of <strong>packing</strong>.
+<figure>
+<img src="static/unpacked-cache-block.png" style="width: 90%; height: auto;">
+<figcaption>Illustration of memory stride in unpacked cache block</figcaption>
+</figure>
 </p>
 
 <p>
@@ -437,47 +530,44 @@ stride through memory to access data.
 <p>
 We shall first look into how to pack $B_{p, j}$ into $\tilde{B}_{p, j}$.
 
-[img src=static/packing-bpj.png width=70 caption="Packing $B_{p, j}$"][/img]
+<figure>
+<img src="static/packing-bpj.png" style="width: 70%; height: auto;">
+<figcaption>Packing $B_{p, j}$</figcaption>
+</figure>
 
 To do this, we shall first loop over the micro-panels that need
 to be packed and then pack the micro-panel into
-$\tilde{B}_{p, j}$.[sidemark][/sidemark]
-[sidenote]
-Note that in order to keep the packed panels uniform in size,
+$\tilde{B}_{p, j}$.<span class="sidemark"></span>
+<span class="sidenote">Note that in order to keep the packed panels uniform in size,
 we need to pad the thinner micro-panel using zeroes, as shown in
-the implementation of [code mode=inline]PackMicroPanelB_KCxNR[/code].
-[/sidenote]
-[code lang=c]
-void PackPanelB_KCxNC(int k, int n, double* B, int ldB, double* Btilde) {
-  for (int j = 0; j < n; j += NR) {
+the implementation of <code>PackMicroPanelB_KCxNR</code>.</span>
+<pre><code class="language-c">void PackPanelB_KCxNC(int k, int n, double* B, int ldB, double* Btilde) {
+  for (int j = 0; j &lt; n; j += NR) {
     int jb = min(NR, n - j);
 
-    PackMicroPanelB_KCxNR(k, jb, &beta(0, j), ldB, Btilde);
+    PackMicroPanelB_KCxNR(k, jb, &amp;beta(0, j), ldB, Btilde);
     Btilde += k * jb;
   }
-}
-[/code]
+}</code></pre>
 
-[code lang=c]
-void PackMicroPanelB_KCxNR(int k, int n, double* B, int ldB, double* Btilde) {
+<pre><code class="language-c">void PackMicroPanelB_KCxNR(int k, int n, double* B, int ldB, double* Btilde) {
   if (n == NR) {
-    for (int p = 0; p < k; p++) {
-      for (int j = 0; j < NR; j++) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int j = 0; j &lt; NR; j++) {
         *Btilde++ = beta(p, j);
       }
     }
   } else {
-    for (int p = 0; p < k; p++) {
-      for (int j = 0; j < n; j++) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int j = 0; j &lt; n; j++) {
         *Btilde++ = beta(p, j);
       }
-      for (int j = n; j < NR; j++) {
+      for (int j = n; j &lt; NR; j++) {
         *Btilde++ = 0.0;
       }
     }
   }
-}
-[/code]
+}</code></pre>
 As a remark, you should note that $B_{p, j}$ is actually packed into
 $\tilde{B}_{p, j}$ in a row-major order.
 </p>
@@ -485,39 +575,38 @@ $\tilde{B}_{p, j}$ in a row-major order.
 <p>
 Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
 
-[img src=static/packing-aip.png width=70 caption="Packing $A_{i, p}$"][/img]
+<figure>
+<img src="static/packing-aip.png" style="width: 70%; height: auto;">
+<figcaption>Packing $A_{i, p}$</figcaption>
+</figure>
 
-[code lang=c]
-void PackBlockA_MCxKC(int m, int k, double* A, int ldA, double* Atilde) {
-  for (int i = 0; i < m; i += MR) {
+<pre><code class="language-c">void PackBlockA_MCxKC(int m, int k, double* A, int ldA, double* Atilde) {
+  for (int i = 0; i &lt; m; i += MR) {
     int ib = min(MR, m - i);
 
-    PackMicroPanelA_MRxKC(ib, k, &alpha(i, 0), ldA, Atilde);
+    PackMicroPanelA_MRxKC(ib, k, &amp;alpha(i, 0), ldA, Atilde);
     Atilde += ib * k;
   }
-}
-[/code]
+}</code></pre>
 
-[code lang=c]
-void PackMicroPanelA_MRxKC(int m, int k, double* A, int ldA, double* Atilde) {
+<pre><code class="language-c">void PackMicroPanelA_MRxKC(int m, int k, double* A, int ldA, double* Atilde) {
   if (m == MR) {
-    for (int p = 0; p < k; p++) {
-      for (int i = 0; i < MR; i++) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int i = 0; i &lt; MR; i++) {
         *Atilde++ = alpha(i, p);
       }
     }
   } else {
-    for (int p = 0; p < k; p++) {
-      for (int i = 0; i < m; i++) {
+    for (int p = 0; p &lt; k; p++) {
+      for (int i = 0; i &lt; m; i++) {
         *Atilde++ = alpha(i, p);
       }
-      for (int i = m; i < MR; i++) {
+      for (int i = m; i &lt; MR; i++) {
         *Atilde++ = 0.0;
       }
     }
   }
-}
-[/code]
+}</code></pre>
 
 As a remark, you should note that $A_{i, p}$ is actually packed into
 $\tilde{A}_{i, p}$ in a column-major order.
@@ -525,11 +614,13 @@ $\tilde{A}_{i, p}$ in a column-major order.
 
 <p>
 Let's now implement packing into the five-loops around the micro-kernel.
-The outermost, i.e., [code mode=inline]LoopFive[/code], remains identical
+The outermost, i.e., <code>LoopFive</code>, remains identical
 
-[img src=static/five-loops-packed-1.png width=70 caption="First loop in the packed five-loop implementation"][/img]
-[code lang=c]
-void LoopFive(
+<figure>
+<img src="static/five-loops-packed-1.png" style="width: 70%; height: auto;">
+<figcaption>First loop in the packed five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopFive(
     int m,
     int n,
     int k,
@@ -540,20 +631,21 @@ void LoopFive(
     double* C,
     int ldC
 ) {
-  for (int j = 0; j < n; j += NC) {
+  for (int j = 0; j &lt; n; j += NC) {
     int jb = min(NC, n - j);
-    LoopFour(m, jb, k, A, ldA, &beta(0, j), ldB, &gamma(0, j), ldC);
+    LoopFour(m, jb, k, A, ldA, &amp;beta(0, j), ldB, &amp;gamma(0, j), ldC);
   }
-}
-[/code]
+}</code></pre>
 
 We shall now pack $B_{p, j}$ into $\tilde{B}_{p, j}$ in
-[code mode=inline]LoopFour[/code] and use the packed micro-panel
-[code mode=inline]Btilde[/code] instead.
+<code>LoopFour</code> and use the packed micro-panel
+<code>Btilde</code> instead.
 
-[img src=static/five-loops-packed-2.png width=70 caption="Second loop in the packed five-loop implementation"][/img]
-[code lang=c]
-void LoopFour(
+<figure>
+<img src="static/five-loops-packed-2.png" style="width: 70%; height: auto;">
+<figcaption>Second loop in the packed five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopFour(
     int m,
     int n,
     int k,
@@ -566,24 +658,25 @@ void LoopFour(
 ) {
   double* Btilde = (double*)malloc(KC * NC * sizeof(double));
 
-  for (int p = 0; p < k; p += KC) {
+  for (int p = 0; p &lt; k; p += KC) {
     int pb = min(KC, k - p);
-    PackPanelB_KCxNC(pb, n, &beta(p, 0), ldB, Btilde);
-    LoopThree(m, n, pb, &alpha(0, p), ldA, Btilde, C, ldC);
+    PackPanelB_KCxNC(pb, n, &amp;beta(p, 0), ldB, Btilde);
+    LoopThree(m, n, pb, &amp;alpha(0, p), ldA, Btilde, C, ldC);
   }
 
   free(Btilde);
-}
-[/code]
+}</code></pre>
 
 We shall now pack $A_{i, p}$ into $\tilde{A}_{i, p}$ in
-[code mode=inline]LoopThree[/code] and use the packed micro-panel
-[code mode=inline]Atilde[/code] instead.
+<code>LoopThree</code> and use the packed micro-panel
+<code>Atilde</code> instead.
 
 
-[img src=static/five-loops-packed-3.png width=70 caption="Third loop in the packed five-loop implementation"][/img]
-[code lang=c]
-void LoopThree(
+<figure>
+<img src="static/five-loops-packed-3.png" style="width: 70%; height: auto;">
+<figcaption>Third loop in the packed five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopThree(
     int m,
     int n,
     int k,
@@ -595,22 +688,23 @@ void LoopThree(
 ) {
   double* Atilde = (double*)malloc(MC * KC * sizeof(double));
 
-  for (int i = 0; i < m; i += MC) {
+  for (int i = 0; i &lt; m; i += MC) {
     int ib = min(MC, m - i);
-    PackBlockA_MCxKC(ib, k, &alpha(i, 0), ldA, Atilde);
-    LoopTwo(ib, n, k, Atilde, Btilde, &gamma(i, 0), ldC);
+    PackBlockA_MCxKC(ib, k, &amp;alpha(i, 0), ldA, Atilde);
+    LoopTwo(ib, n, k, Atilde, Btilde, &amp;gamma(i, 0), ldC);
   }
 
   free(Atilde);
-}
-[/code]
+}</code></pre>
 
 We shall now loop over the $k_C \times n_R$ micro-panels of $\tilde{B}_{p, j}$
-and pass them into [code mode=inline]LoopOne[/code].
+and pass them into <code>LoopOne</code>.
 
-[img src=static/five-loops-packed-4.png width=70 caption="Fourth loop in the packed five-loop implementation"][/img]
-[code lang=c]
-void LoopTwo(
+<figure>
+<img src="static/five-loops-packed-4.png" style="width: 70%; height: auto;">
+<figcaption>Fourth loop in the packed five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopTwo(
     int m,
     int n,
     int k,
@@ -619,20 +713,21 @@ void LoopTwo(
     double* C,
     int ldC
 ) {
-  for (int j = 0; j < n; j += NR) {
+  for (int j = 0; j &lt; n; j += NR) {
     int jb = min(NR, n - j);
-    LoopOne(m, jb, k, Atilde, &Btilde[j * k], &gamma(0, j), ldC);
+    LoopOne(m, jb, k, Atilde, &amp;Btilde[j * k], &amp;gamma(0, j), ldC);
   }
-}
-[/code]
+}</code></pre>
 
 We shall now loop over $m_R \times k_C$ micro-panels of $\tilde{A}_{i, p}$
 and pass it, along with the micro-panel of $\tilde{B}_{p, j}$ from previous loop,
 into the micro-kernel.
 
-[img src=static/five-loops-packed-5.png width=70 caption="Fifth loop in the packed five-loop implementation"][/img]
-[code lang=c]
-void LoopOne(
+<figure>
+<img src="static/five-loops-packed-5.png" style="width: 70%; height: auto;">
+<figcaption>Fifth loop in the packed five-loop implementation</figcaption>
+</figure>
+<pre><code class="language-c">void LoopOne(
     int m,
     int n,
     int k,
@@ -641,14 +736,14 @@ void LoopOne(
     double* C,
     int ldC
 ) {
-  for (int i = 0; i < m; i += MR) {
+  for (int i = 0; i &lt; m; i += MR) {
     int ib = min(MR, m - i);
-    Gemm_MRxNRKernel_Packed(k, &Atilde[i * k], MicroPanelB, &gamma(i, 0), ldC);
+    Gemm_MRxNRKernel_Packed(k, &amp;Atilde[i * k], MicroPanelB, &amp;gamma(i, 0), ldC);
   }
-}
-[/code]
+}</code></pre>
 
-[remark]
+<div class="boxremark">
+<span class="title-inline">Remark.</span>
 If you've reached this till point, congratulations! You've achieved an insane
 feat. Instead of moving onto the next section right away, i.e.,
 writing the packed micro-kernel, I'd like you to take your time and comprehend
@@ -659,29 +754,28 @@ the underlying logic, it's incredibly simple and intuitive. In fact,
 I can write a pseudo-code for implementing packing right off the bat without
 having to refer to this code -- and so should you given that you've understood
 the logic properly!
-[/remark]
+</div>
 </p>
 
 <p>
 To finish, we shall implement a micro-kernel that uses $\tilde{A}_{i, p}$
 and $\tilde{B}_{p, j}$. The logic remains the same as the previous
 implementation; so, I shall only show the final micro-kernel
-[code lang=c]
-void Gemm_MRxNRKernel_Packed(
+<pre><code class="language-c">void Gemm_MRxNRKernel_Packed(
     int k,
     double* MP_A,
     double* MP_B,
     double* C,
     int ldC
 ) {
-  __m256d gamma_0123_0 = _mm256_loadu_pd(&gamma(0, 0));
-  __m256d gamma_0123_1 = _mm256_loadu_pd(&gamma(0, 1));
-  __m256d gamma_0123_2 = _mm256_loadu_pd(&gamma(0, 2));
-  __m256d gamma_0123_3 = _mm256_loadu_pd(&gamma(0, 3));
+  __m256d gamma_0123_0 = _mm256_loadu_pd(&amp;gamma(0, 0));
+  __m256d gamma_0123_1 = _mm256_loadu_pd(&amp;gamma(0, 1));
+  __m256d gamma_0123_2 = _mm256_loadu_pd(&amp;gamma(0, 2));
+  __m256d gamma_0123_3 = _mm256_loadu_pd(&amp;gamma(0, 3));
 
   __m256d beta_p_j;
 
-  for (int p = 0; p < k; p++) {
+  for (int p = 0; p &lt; k; p++) {
     __m256d alpha_0123_p = _mm256_loadu_pd(MP_A);
 
     beta_p_j = _mm256_broadcast_sd(MP_B);
@@ -700,24 +794,38 @@ void Gemm_MRxNRKernel_Packed(
     MP_B += NR;
   }
 
-  _mm256_storeu_pd(&gamma(0, 0), gamma_0123_0);
-  _mm256_storeu_pd(&gamma(0, 1), gamma_0123_1);
-  _mm256_storeu_pd(&gamma(0, 2), gamma_0123_2);
-  _mm256_storeu_pd(&gamma(0, 3), gamma_0123_3);
-}
-[/code]
+  _mm256_storeu_pd(&amp;gamma(0, 0), gamma_0123_0);
+  _mm256_storeu_pd(&amp;gamma(0, 1), gamma_0123_1);
+  _mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
+  _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);
+}</code></pre>
 </p>
 
 <p>
 Let us now check the improvement after packing has been introduced.
-[img src=static/packing.png width=90 caption="Performance gain after introducing packing"][/img]
+<figure>
+<img src="static/packing.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after introducing packing</figcaption>
+</figure>
 The weird dips are gone! We're also insanely close to our reference implementation!
 Now that we've introduced packing, our parameters $m_C$ and $k_C$ need
 to be re-calibrated. We shall do this by autotuning using
 the implementation with five-loops and packing around the micro-kernel.
-[img src=static/mc_kc_packed.png width=90 caption="Heatmap of empirical test for choosing best MC and KC parameters after packing"][/img]
+<figure>
+<img src="static/mc_kc_packed.png" style="width: 90%; height: auto;">
+<figcaption>Heatmap of empirical test for choosing best MC and KC parameters after packing</figcaption>
+</figure>
 Our best performing parameters are $m_C = 192$ and $k_C = 120$. Let us
 update the old parameters and re-plot the implementation.
-[img src=static/packing_tuned.png width=90 caption="Performance gain after autotuning MC and KC for packed implementation"][/img]
+<figure>
+<img src="static/packing_tuned.png" style="width: 90%; height: auto;">
+<figcaption>Performance gain after autotuning MC and KC for packed implementation</figcaption>
+</figure>
 Voila! We beat our reference implementation! xD
 </p>
+
+<p>
+# TODO: add what we're going to do in our next post.
+</p>
+  </body>
+</html>
