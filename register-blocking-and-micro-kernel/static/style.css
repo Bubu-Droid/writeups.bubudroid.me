@@ -1,0 +1,49 @@
+@import url("../../post.css");
+
+.update {
+  border-collapse: collapse;
+  margin: 1em auto;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1.2em;
+}
+
+.update td {
+  text-align: center;
+  padding: 0.3em 0.8em;
+}
+
+.update td.cell {
+  border: 1px solid currentColor;
+  min-width: 3.5em;
+  font-style: italic;
+}
+
+.update td.op {
+  border: none;
+  padding: 0 1.5em;
+}
+
+.flops-table {
+  border-collapse: collapse;
+  margin: 0 auto;
+  margin-bottom: 20px;
+  font-family: "Latin Modern Roman", "Computer Modern", Georgia, serif;
+}
+
+.flops-table th,
+.flops-table td {
+  border: 1px solid #000;
+  padding: 2px 10px;
+}
+
+.flops-table td:nth-child(1),
+.flops-table td:nth-child(2),
+.flops-table th:nth-child(2) {
+  text-align: center;
+}
+
+.flops-table td:nth-child(3),
+.flops-table th:nth-child(3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

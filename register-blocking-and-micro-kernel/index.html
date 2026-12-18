@@ -68,7 +68,7 @@
     <script src="static/script.js" defer></script>
   </head>
   <body>
-    <h1>hi 3</h1>
+    <h1>Blocking for Registers and Writing a Micro-Kernel Using Intrinsics</h1>
 
 <p>
 Let's now look into how blocking works in matrix-matrix
@@ -81,14 +81,21 @@ are divisible by $m_R$, $n_R$, and $k_R$ respectively.
 </p>
 
 <p>
-For the sake of simplicity of our analysis, we are going
-to make two crucial assumptions<span class="sidemark"></span>:
+For this post, we are going to make two crucial
+assumptions<span class="sidemark"></span>:
 <ul>
 <li>Our processor has only one core.</li>
 <li>The core has only two levels of memory: registers
 and main memory.</li>
+<li>Data movement and computation cannot overlap.</li>
 </ul>
 <span class="sidenote">We shall refine these assumptions later on.</span>
+
+<figure>
+<img src="static/simple-memory-model.png" style="width: 60%; height: auto;">
+<figcaption>Simple memory model with registers and main memory</figcaption>
+</figure>
+
 The register is the fastest accessible memory location
 for the CPU. In order to perform floating point operations,
 each CPU core has a dedicated unit called the floating-point
@@ -109,6 +116,10 @@ So, it is possible to store a total of $4$ doubles inside a
 single register, which accounts to a total of $64$ doubles
 over all registers.
 <span class="sidenote">We talk more about SIMD vector registers later on.</span>
+<figure>
+<img src="static/scalar-vector-registers.png" style="width: 80%; height: auto;">
+<figcaption>Illustration of scalar and SIMD registers</figcaption>
+</figure>
 </p>
 
 <p>
@@ -134,11 +145,11 @@ Let's try to estimate the cost of this algorithm:
 <li>We need $m_Rn_R$ many operations to move each $C_{i, j}$
 into registers.</li>
 <li>We need $m_Rk_R$ and $k_Rn_R$ many operations to move
-$A_{i, p}$ and $B_{p, j}$ into registers respectively.</li>
-<li>We need $2m_Rn_Rk_R$ many operations to carry out the
+$A_{i, p}$ and $B_{p, j}$ into registers, respectively.</li>
+<li>We need $2m_Rn_Rk_R$ many operations to carry out
 $C_{i, j} \leftarrow A_{i, p}B_{p, j} + C_{i, j}$.</li>
 <li>We need $m_Rn_R$ many operations to move each $C_{i, j}$
-into memory.</li>
+back into memory.</li>
 </ul>
 
 So, the total computational cost turns out to be
@@ -154,8 +165,10 @@ which on simplifying evaluates to
 + mnk\left(\frac{2}{k} + \frac{1}{n_R} + \frac{1}{m_R}\right)
 \beta_{R \leftrightarrow M}.
 \]
+
 Here, the $2mnk\gamma_R$ is the time spent in useful computation,
-whereas $2mn + mnk\left(\frac{1}{n_R} + \frac{1}{m_R}\right)$
+whereas $\left[2mn + mnk\left(\frac{1}{n_R}
++ \frac{1}{m_R}\right)\right]\beta_{R \leftrightarrow M}$
 is the time spent in moving data around, which is an overhead
 we're trying to optimize.
 Note that the overhead is decreasing w.r.t. $n_R$ and $m_R$.
@@ -167,10 +180,11 @@ overhead.
 Before we try to find the optimal values for
 $n_R$ and $m_R$, let's work on optimizing the number of
 values occupied in the registers for fixed values of $n_R$
-and $m_R$. Currently, the register stores
+and $m_R$. Currently, the registers store
 $m_Rk_R + k_Rn_R + m_Rn_R$ many doubles at a time.
 The code for performing GEMM using block matrices currently
-looks like:
+looks like
+
 <pre><code class="language-c">void MyGemm(
     int m,
     int n,
@@ -203,7 +217,9 @@ looks like:
     }
   }
 }</code></pre>
-where <code>GEMM_PJI</code> is:
+
+where <code>GEMM_PJI</code> is
+
 <pre><code class="language-c">void Gemm_PJI(
     int m,
     int n,
@@ -223,6 +239,7 @@ where <code>GEMM_PJI</code> is:
     }
   }
 }</code></pre>
+
 Note that we need to handle the case where the dimensions
 are not directly divisible by $m_R$, $n_R$, or $k_R$ by
 taking the minimum between the block size and the remainder
@@ -230,14 +247,22 @@ left over after dividing the dimension by block size.
 </p>
 
 <p>
-Note that for multiplying two sub-matrices, we can
+For multiplying two sub-matrices, we can
 decompose the product into rank-1 updates. This way,
 we don't need to store the sub-matrices $A_{i, p}$
-and $B_{p, j}$ wholly and just load one column of $A_{i, p}$
-and one row of $B_{p, j}$ at a time.
-<br>
-# TODO: add diagram
-<br>
+and $B_{p, j}$ wholly and instead just load one column of
+$A_{i, p}$ and one row of $B_{p, j}$ at a time.
+
+<figure>
+<img src="static/gemm-ger-blocks.png" style="width: 90%; height: auto;">
+<figcaption>Illustration of using rank-1 updates for multiplying micro-tiles</figcaption>
+</figure>
+
+<figure>
+<img src="static/gemm-tile-ger.png" style="width: 90%; height: auto;">
+<figcaption>Illustration of how the rank-1 update works on a micro-tile</figcaption>
+</figure>
+
 This drops our register occupancy to $m_Rn_R + m_R + n_R$.
 We can actually push this further by breaking down the
 rank-1 updates into axpy operations:
@@ -280,19 +305,27 @@ rank-1 updates into axpy operations:
 \alpha_{3, p}\\
 \end{pmatrix}
 \]
+
 This drops the number of registers that need to be occupied to
 $m_Rn_R + m_R + 1$ since we need to store only a single
 $\beta_{i, p}$ at a time, and the entry $\beta_{i, p}$
 isn't used any further.
 We now note that we don't need to partition $A$ and $B$
-into $m_R \times k_R$ and $k_R \times n_R$ micro-kernels anymore.
+into $m_R \times k_R$ and $k_R \times n_R$ micro-tiles anymore.
 Instead, we can partition $A$ into $m_R \times k$ row micro-panels
-and $B$ into $k \times n_R$ column micro-panels and stream them into
+and $B$ into $k \times n_R$ column micro-panels and <em>stream</em> them into
 the multiplication loop.
-The following code implements our current idea<span class="sidemark"></span>
+
+<figure>
+<img src="static/gemm-stream-micro-panels.png" style="width: 90%; height: auto;">
+<figcaption>Streaming micro-panels of $A_{i, p}$ and $B_{p, j}$</figcaption>
+</figure>
+
+The following code implements our current idea<span class="sidemark"></span>:
 <span class="sidenote">The implementation is non-trivial to follow. You should take a copy
-and jot down what the functions are performing in order to better
-them.</span>
+and jot down what the functions perform in order to understand them
+better.</span>
+
 <pre><code class="language-c">void MyGemm(
     int m,
     int n,
@@ -322,7 +355,9 @@ them.</span>
     }
   }
 }</code></pre>
+
 where <code>Gemm_P_Ger</code> is
+
 <pre><code class="language-c">void Gemm_P_Ger(
     int m,
     int n,
@@ -337,7 +372,9 @@ where <code>Gemm_P_Ger</code> is
   for (int p = 0; p &lt; k; p++)
     Ger(m, n, &amp;alpha(0, p), 1, &amp;beta(p, 0), ldB, C, ldC);
 }</code></pre>
+
 and <code>Ger</code> (rank-1 update) is
+
 <pre><code class="language-c">void Ger(
     int m,
     int n,
@@ -351,26 +388,27 @@ and <code>Ger</code> (rank-1 update) is
   for (int j = 0; j &lt; n; j++)
     Axpy(m, psi(j), x, incx, &amp;gamma(0, j), 1);
 }</code></pre>
+
 and <code>Axpy</code> (axpy operation) is
+
 <pre><code class="language-c">void Axpy(int n, double alpha, double* x, int incx, double* y, int incy) {
   for (int i = 0; i &lt; n; i++)
     psi(i) += alpha * chi(i);
 }</code></pre>
+
 In the above implementation, <code>chi(i)</code> and
-<code>psi(i)</code> denote the i-th entry of the arrays
-<code>x</code> and <code>y</code> respectively.
-<br>
-# TODO: add a nice diagram for better vizualization
-<br>
+<code>psi(i)</code> denote the $i$-th entry of the vectors
+<code>x</code> and <code>y</code>, respectively.
+
 <div class="boxproblem">
 <span class="title-inline">Exercise.</span>
 Prove that the computation cost remains the same, i.e., prove that for
 our current implementation<span class="sidemark"></span>
 <ul>
-<li>$2mnk\gamma_R$ is the time spent in useful computation</li>
+<li>$2mnk\gamma_R$ is the time spent in useful computation,</li>
 <li>$\left[2mn + mnk\left(\frac{1}{n_R} + \frac{1}{m_R}\right)\right]
 \beta_{R \leftrightarrow M}$ is the time spent moving data around, i.e.,
-the overhead</li>
+the overhead.</li>
 </ul>
 <span class="sidenote">You might now wonder if we could push this further by storing the entries
 $\alpha_{i, p}$ into the register one at a time. This in fact does decrease
@@ -390,10 +428,12 @@ This is partly due to the fact that the
 parameters aren't tuned and are naively set equal to $4$. However, we should
 also note that the current implementation builds on hope that the compiler
 converts the axpy operations into the intended machine code
-with each register holding four doubles. We can instead use
+with each register holding four doubles. What we should do is use
 <code>immintrin.h</code> intrinsics to make such operations
 deterministic instead of relying on the compiler.
 </p>
+
+<h2>Writing the Micro-Kernel Using <code>immintrin</code> Intrinsics</h2>
 
 <p>
 We shall now write a micro-kernel which builds on the same logic as that of
@@ -404,8 +444,9 @@ SIMD<span class="sidemark"></span> computation.
 <span class="sidenote">SIMD stands for <u>S</u>ingle-<u>I</u>nstruction,
 <u>M</u>ultiple-<u>D</u>ata.</span>
 Recall that we had mentioned earlier that each SIMD register can store
-$4$ doubles at a time. We shall now write a micro-kernel using intrinsics
+four doubles at a time. We shall now write a micro-kernel using intrinsics
 to perform axpy operations using these SIMD registers:
+
 \[
 \begin{pmatrix}
 \alpha_{0, p}\\
@@ -445,6 +486,7 @@ to perform axpy operations using these SIMD registers:
 \alpha_{3, p}\\
 \end{pmatrix}
 \]
+
 which translates to
 <table class="update" role="presentation">
   <tr>
@@ -484,33 +526,49 @@ From this point on, we shall again stress on the assumption that
 $n$ is a multiple of $n_R$ and $m$ is a multiple of $m_R$.
 To use the intrinsic functions, we need to include the
 <code>immintrin.h</code> header file.
+
 <pre><code class="language-c">#include &lt;immintrin.h&gt;</code></pre>
+
 Now, we load the columns of the $4 \times 4$ sub-matrix of $C$ into
 vector registers using
+
 <pre><code class="language-c">__m256d gamma_0123_0 = _mm256_loadu_pd(&amp;gamma(0, 0));
 __m256d gamma_0123_1 = _mm256_loadu_pd(&amp;gamma(0, 1));
 __m256d gamma_0123_2 = _mm256_loadu_pd(&amp;gamma(0, 2));
 __m256d gamma_0123_3 = _mm256_loadu_pd(&amp;gamma(0, 3));</code></pre>
+
 <code>_mm256_loadu_pd</code> actually populates vector
 register with four doubles starting from the address
 <code>&amp;gamma(0, 0)</code>.
-Now that we've loaded the sub-matrix of $C$, we need to load a column of the
-micro-panel of $A$ and a single entry from the row of micro-panel of $B$ in
+Now that we've loaded the sub-matrix of $C$, we need to load a column from
+micro-panel of $A$ and a single entry from a row of micro-panel of $B$ in
 order to perform axpy operations.
-<br>
-# TODO: add image
-<br>
+
+<figure>
+<img src="static/gemm-micro-impl.png" style="width: 90%; height: auto;">
+<figcaption>Illustration of 4x4 micro-kernel implementation</figcaption>
+</figure>
+
 We first start a loop for iterating through the micro-panel using
+
 <pre><code class="language-c">for (int p = 0; p &lt; k; p++)</code></pre>
+
 and then declare a vector register for broadcasting $\beta_{p, j}$
 (all the four entries of the register shall store $\beta_{p, j}$.
 Then we load a column from the micro-panel of $A$ using
+
 <pre><code class="language-c">__m256d alpha_0123_p = _mm256_loadu_pd(&amp;alpha(0, p));</code></pre>
+
 followed by broadcasting the value of $\beta_{p, j}$
+
 <pre><code class="language-c">beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 0));</code></pre>
+
 We then perform the FMA operations using
+
 <pre><code class="language-c">gamma_0123_0 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_0);</code></pre>
+
 We need to do the same for the other columns
+
 <pre><code class="language-c">beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 1));
 gamma_0123_1 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_1);
 
@@ -519,8 +577,10 @@ gamma_0123_2 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_2);
 
 beta_p_j = _mm256_broadcast_sd(&amp;beta(p, 3));
 gamma_0123_3 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_3);</code></pre>
+
 To finish, we finally store the values after computation back into the
 memory from the registers
+
 <pre><code class="language-c">_mm256_storeu_pd(&amp;gamma(0, 0), gamma_0123_0);
 _mm256_storeu_pd(&amp;gamma(0, 1), gamma_0123_1);
 _mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
@@ -528,6 +588,7 @@ _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);</code></pre>
 
 This finishes our $4 \times 4$ micro-kernel. The implementation as a whole
 should look like
+
 <pre><code class="language-c">#define alpha(i, j) A[(j) * ldA + (i)]
 #define beta(i, j) B[(j) * ldB + (i)]
 #define gamma(i, j) C[(j) * ldC + (i)]
@@ -571,6 +632,7 @@ void Gemm_MRxNRKernel(
   _mm256_storeu_pd(&amp;gamma(0, 2), gamma_0123_2);
   _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);
 }</code></pre>
+
 You may refer
 <a href="https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html" target="_blank">Intel Intrinsics Guide</a>
 for a list of available intrinsics that one can use.
@@ -584,11 +646,6 @@ had achieved.
 You can now try tweaking the <code>MR</code> and
 <code>NR</code> parameters and implement micro-kernels of
 different sizes.
-
-<br>
-# TODO: i've mis-written micro-tiles as micro-kernels in a lot of places.
-gotta fix them
-<br>
 </p>
 
 <p>
@@ -603,37 +660,66 @@ $2mn$ term in the denominator. So, the ratio is now approximately
 \[
 \frac{2n_Rm_R}{m_R + n_R}.
 \]
-Note that the sub-matrix $C_{i, j}$ residing in the register occupies
-$m_Rn_R$ many doubles.
+
 Note that our current implementation occupies $m_Rn_R + m_R + 1$ many
 doubles in the register, i.e., $\left\lceil\frac{m_Rn_R + m_R + 1}{4}\right\rceil$
 many SIMD registers.
 Our primary aim is to find a micro-kernel
-for which the quantity (flops/load)
-$\frac{2n_Rm_R}{m_R+n_R}$ is maximized given the
+for which the quantity
+$\frac{2n_Rm_R}{m_R+n_R}$ (flops/load) is maximized given the
 restriction that the number of SIMD registers occupied remains lesser than
-$16$.
-<br>
-<br>
+sixteen.
+</p>
+
+<p>
 The following table shows such a comparison between the number of
 SIMD registers needed and flops/load for a wide range of micro-kernels.
-<br>
-# TODO: add table
-<br>
+
+<table class="flops-table">
+  <thead>
+    <tr>
+      <th></th>
+      <th># of vector regs</th>
+      <th>flops/load</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>4 &times; 1</td><td>3</td><td>8/5 = 1.60</td></tr>
+    <tr><td>4 &times; 2</td><td>4</td><td>16/6 = 2.66</td></tr>
+    <tr><td>4 &times; 4</td><td>6</td><td>32/8 = 4.00</td></tr>
+    <tr><td>4 &times; 8</td><td>10</td><td>64/12 = 5.33</td></tr>
+    <tr><td>4 &times; 12</td><td>14</td><td>96/16 = 6.00</td></tr>
+    <tr><td>4 &times; 14</td><td>16</td><td>112/18 = 6.22</td></tr>
+    <tr><td>8 &times; 1</td><td>5</td><td>16/9 = 1.78</td></tr>
+    <tr><td>8 &times; 2</td><td>7</td><td>32/10 = 3.20</td></tr>
+    <tr><td>8 &times; 4</td><td>11</td><td>64/12 = 5.33</td></tr>
+    <tr><td>8 &times; 6</td><td>15</td><td>96/14 = 6.86</td></tr>
+    <tr><td>8 &times; 8</td><td>19</td><td>128/16 = 8.00</td></tr>
+    <tr><td>12 &times; 1</td><td>7</td><td>24/13 = 1.85</td></tr>
+    <tr><td>12 &times; 2</td><td>10</td><td>48/14 = 3.43</td></tr>
+    <tr><td>12 &times; 4</td><td>16</td><td>96/16 = 6.00</td></tr>
+    <tr><td>12 &times; 6</td><td>22</td><td>144/18 = 8.00</td></tr>
+  </tbody>
+</table>
+
 Since the size of the registers is limited,
 fixing $m_Rn_R = k$ and optimizing flops/load seems like a decent choice.
 This is a simple smoothing problem which attains the maximum when
 $m_R = n_R$ which suggests us to use a micro-kernel whose parameters are
 relatively close to each other.
+</p>
 
 <p>
 We know that a single SIMD register can perform FMA on $4$ doubles
-at a time. So, each core of the CPU can perform $8$ floating point operations
-every cycle. Multiplying this with the clock speed of our CPU, i.e.,
+at a time. Modern processors have multiple FMA units per core.
+For Ryzen 7 7735HS, each core consists of two FMA units.
+So, each core of the CPU can perform $4 \times 2 \times 2 = 16$
+floating point operations every cycle.
+By multiplying this with the clock speed of our CPU ($3.2$ GHz), i.e.,
 the number of cycles the CPU can complete in a single second, we get the
 theoretical peak of floating point operations per second.
-The theoretical bound for maximum flops/load for a CPU with clock speed of
-$3.2\text{ GHz}$ is $51.2\text{ GFLOPS}$.
+The theoretical bound for maximum flops/load for Ryzen 7 7735HS
+is $51.2\text{ GFLOPS}$.
 
 The following plots show comparison between
 micro-kernels in their individual segments against BLIS as a
@@ -652,11 +738,8 @@ reference implementation which goes substantially close to the peak.
 </figure>
 </p>
 
-<br>
-# TODO: bruh, why does the 12x6 micro-kernel outperform the 12x4 lmfao what
-<br>
-
-Now we compare the most efficient micro-kernel from each segment.
+<p>
+Now, we compare the most efficient micro-kernel from each segment.
 <figure>
 <img src="static/kernels.png" style="width: 90%; height: auto;">
 <figcaption>Performance comparison between 4x4, 8x6, and 12x4 micro-kernels</figcaption>
@@ -667,6 +750,8 @@ implementations that are not square shaped, such as the $12 \times 4$
 micro-kernel.<span class="sidemark"></span>
 <span class="sidenote">The reason as to why this occurs is beyond the scope of both me and
 this blog-post.</span>
+For our upcoming posts, we shall use the $8 \times 6$ micro-kernel
+as the primary one.
 </p>
   </body>
 </html>
