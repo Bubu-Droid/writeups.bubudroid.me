@@ -76,14 +76,18 @@ performed in memory and then develop mathematical foundation for the
 upcoming posts.
 </p>
 
+<h2>Notation and Conventions</h2>
+
 <p>
 Before we begin, let me introduce notations and abbreviations which
 we'll be using throughout our project. For our context,
+
 \[
 A = ((\alpha_{ip}))_{\substack{0 \le i \le m\\ \ 0 \le p \le k}},\quad
 B = ((\beta_{pj}))_{\substack{0 \le p \le k\\ \ 0 \le j \le n}},\quad
 C = ((\gamma_{ij}))_{\substack{0 \le i \le m\\ \ 0 \le j \le n}}
 \]
+
 are going to be $m \times k$, $k \times n$, and $m \times n$
 matrices throughout with $\alpha_{ip}$, $\beta_{pj}$, and
 $\gamma_{ij}$ denoting the scalars of the respective matrices,
@@ -95,6 +99,7 @@ respectively.<span class="sidemark"></span>
 $\tilde{x}_i^\mathsf{T}$ can easily be confused with $x_i^\mathsf{T}$
 which is the transpose of the $i$-th column, not the
 $i$-th row -- note the $\sim$ on top of $x_i$.</span>
+
 So, the matrix $X_{m \times n}$ can be decomposed as
 \[
 X = \left(x_0 \mid x_1 \mid \dots \mid x_{n-1} \right)
@@ -106,6 +111,8 @@ X = \left(x_0 \mid x_1 \mid \dots \mid x_{n-1} \right)
 \end{pmatrix}
 .\]
 </p>
+
+<h2>Measuring Performance in GFLOPS</h2>
 
 <p>
 The performance of matrix-matrix multiplication is
@@ -131,6 +138,8 @@ Then the rate of computation is given by
 \]
 </p>
 
+<h2>Storing Matrices in Memory</h2>
+
 <p>
 Matrices are usually visualized as two-dimensional
 arrays of numbers while computer memory is inherently
@@ -140,6 +149,8 @@ in memory. For our project, let's start out with column-major
 ordering and try to deduce interesting properties
 of such a memory layout.
 </p>
+
+<h3>The Leading Dimension</h3>
 
 <p>
 The leading dimension (<code>ldA</code>)
@@ -274,6 +285,8 @@ $A$ must have the same leading dimension as that of $A$.
 </div>
 </p>
 
+<h2>Why Loop Order Matters: Summing a Matrix</h2>
+
 <p>
 As a starter for the next section, let's try to sum the
 entries of an $m \times n$ matrix, $A$, using column-major
@@ -333,6 +346,8 @@ temperature of the CPU, etc. We ignore these factors for now
 and investigate more about why this happens in the plot
 above.
 </p>
+
+<h3>Why JI Beats IJ</h3>
 
 <p>
 Recall that the entries of our matrix is stored in
@@ -482,6 +497,8 @@ AB + C &= \sum_{p=0}^{k-1} a_p \widetilde{b}_p^T + C \\
 <span class="sidenote">It should be clear why we call this a rank-1 update.</span>
 </p>
 
+<h3>BLAS Implementations</h3>
+
 <p>
 You can look up the list of available subroutines and
 GEMM-like operations from a
@@ -496,6 +513,8 @@ rocBLAS</a>,
 <a href="https://developer.nvidia.com/cublas" target="_blank">NVIDIA's
 cuBLAS</a>, etc.
 </p>
+
+<h3>Fused Multiply-Add</h3>
 
 <p>
 We've noticed so far that every matrix or vector multiplication

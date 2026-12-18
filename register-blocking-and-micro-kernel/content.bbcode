@@ -10,8 +10,10 @@ we are going to assume throughout that $m$, $n$, and $k$
 are divisible by $m_R$, $n_R$, and $k_R$ respectively.
 </p>
 
+[h2]A Simple Memory Model[/h2]
+
 <p>
-For this post, we are going to make two crucial
+For this post, we are going to make a few crucial
 assumptions[sidemark][/sidemark]:
 [list]
 [*]Our processor has only one core.[/*]
@@ -49,6 +51,8 @@ We talk more about SIMD vector registers later on.
 [/sidenote]
 [img src=static/scalar-vector-registers.png width=80 caption="Illustration of scalar and SIMD registers"][/img]
 </p>
+
+[h2]The Cost of Moving Data[/h2]
 
 <p>
 Let $M = \frac{m}{m_R}$, $N = \frac{n}{n_R}$, and
@@ -105,6 +109,10 @@ Note that the overhead is decreasing w.r.t. $n_R$ and $m_R$.
 So, larger the size of the sub-matrix of $C$, the lower the
 overhead.
 </p>
+
+[h2]Reducing Register Occupancy[/h2]
+
+[h3]Blocking the Loops[/h3]
 
 <p>
 Before we try to find the optimal values for
@@ -179,6 +187,8 @@ are not directly divisible by $m_R$, $n_R$, or $k_R$ by
 taking the minimum between the block size and the remainder
 left over after dividing the dimension by block size.
 </p>
+
+[h3]Rank-1 Updates and Axpy Streaming[/h3]
 
 <p>
 For multiplying two sub-matrices, we can
@@ -353,6 +363,11 @@ case which counters our primary aim.
 [/sidenote]
 [/exercise]
 
+</p>
+
+[h3]Why We Need Intrinsics[/h3]
+
+<p>
 The following plot shows the performance of our new
 [code mode=inline]JI_P_Ger[/code] implementation:
 [img src=static/ger.png width=90 caption="Performance of the JI_P_Ger implementation"][/img]
@@ -454,6 +469,8 @@ which translates to
 </table>
 when using registers.
 </p>
+
+[h3]Building the 4x4 Micro-Kernel[/h3]
 
 <p>
 From this point on, we shall again stress on the assumption that
@@ -594,6 +611,8 @@ You can now try tweaking the [code mode=inline]MR[/code] and
 different sizes.
 </p>
 
+[h2]Choosing a Micro-Kernel Size[/h2]
+
 <p>
 Let us now consider the ratio between flops and movement operations between
 the registers and memory. For our implementation, the current ratio is
@@ -655,6 +674,8 @@ $m_R = n_R$ which suggests us to use a micro-kernel whose parameters are
 relatively close to each other.
 </p>
 
+[h3]Theoretical Peak and Benchmarks[/h3]
+
 <p>
 We know that a single SIMD register can perform FMA on $4$ doubles
 at a time. Modern processors have multiple FMA units per core.
@@ -688,4 +709,8 @@ this blog-post.
 [/sidenote]
 For our upcoming posts, we shall use the $8 \times 6$ micro-kernel
 as the primary one.
+</p>
+
+<p>
+# TODO: add what we're going to do in our next post.
 </p>

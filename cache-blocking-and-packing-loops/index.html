@@ -93,6 +93,8 @@ For my CPU, there are $8$ cores in total and each core has three levels of cache
 16 MBs of L3 cache.
 </p>
 
+<h2>Cache Replacement and the Refined Memory Model</h2>
+
 <p>
 The CPU caches retain data based on
 <a href="https://en.wikipedia.org/wiki/Cache_replacement_policies" target="_blank">cache replacement policies</a>
@@ -116,10 +118,12 @@ and main memory.</li>
 </ul>
 <figure>
 <img src="static/complete-memory-model.png" style="width: 70%; height: auto;">
-<figcaption>Performance gain after introducing cache-blocking</figcaption>
+<figcaption>Complete memory model with registers, CPU cache layers, and main memory</figcaption>
 </figure>
 </p>
 
+
+<h2>Blocking for the Cache</h2>
 
 <p>
 The crux of cache blocking is bringing in essential
@@ -188,6 +192,8 @@ of the outer <code>IJP</code> loop.
 </figure>
 </p>
 
+<h3>The Cost of Cache Blocking</h3>
+
 <p>
 Let $\beta_{C \leftrightarrow R}$ denote the time consumed to move a
 double between the cache and registers and $\beta_{M \leftrightarrow C}$
@@ -226,6 +232,8 @@ the matrix store in cache, the better the efficiency of computation to
 load cost; this justifies our choice to set the maximum possible values
 for $m_C$, $k_C$, and $n_C$.
 </p>
+
+<h2>Streaming Micro-Panels Through the Cache</h2>
 
 <p>
 Consider the case $m_C = n_C = k_C = 4 \times m_R$ and the following
@@ -308,6 +316,11 @@ as desired.
 <img src="static/pi_ji.png" style="width: 90%; height: auto;">
 <figcaption>Performance comparison between PJI_JI_8x6 and PI_JI_8x6</figcaption>
 </figure>
+</p>
+
+<h3>Autotuning $m_C$ and $k_C$</h3>
+
+<p>
 As discussed earlier, we can now increase the size of the $m_C \times k_C$
 sub-matrix $A_{i, p}$. We shall do so by testing over a large range of choices
 for the tuple $(m_C, k_C)$
@@ -326,6 +339,8 @@ Let's view the change in performance after tuning the parameters.
 <figcaption>Change in performance after empirically tuning MC and KC</figcaption>
 </figure>
 </p>
+
+<h2>The Five Loops Around the Micro-Kernel</h2>
 
 <p>
 Here is a visual representation as to how the five-loop kernel
@@ -448,6 +463,8 @@ does at a step.</span>
 }</code></pre>
 </p>
 
+<h2>Packing Micro-Panels of $A_{i, p}$ and $B_{p, j}$</h2>
+
 <p>
 Even after implementing blocking, we see that the performance of the
 implementation isn't uniform. We can spot major dips in the performance
@@ -455,6 +472,8 @@ at specific times. In this section, we shall learn how to implement packing,
 which should hopefully help us making the performance more uniform
 as seen in the case of our reference implementation, BLIS.
 </p>
+
+<h3>How Packing Works</h3>
 
 <p>
 Modern processors employ a mechanism known as
@@ -527,6 +546,8 @@ cost of copying over should get amortized over the need to frequently
 stride through memory to access data.
 </p>
 
+<h3>Packing $B_{p, j}$</h3>
+
 <p>
 We shall first look into how to pack $B_{p, j}$ into $\tilde{B}_{p, j}$.
 
@@ -572,6 +593,8 @@ As a remark, you should note that $B_{p, j}$ is actually packed into
 $\tilde{B}_{p, j}$ in a row-major order.
 </p>
 
+<h3>Packing $A_{i, p}$</h3>
+
 <p>
 Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
 
@@ -611,6 +634,8 @@ Now, we shall do the same and pack $A_{i, p}$ into $\tilde{A}_{i, p}$.
 As a remark, you should note that $A_{i, p}$ is actually packed into
 $\tilde{A}_{i, p}$ in a column-major order.
 </p>
+
+<h3>Packing Inside the Five Loops</h3>
 
 <p>
 Let's now implement packing into the five-loops around the micro-kernel.
@@ -757,6 +782,8 @@ the logic properly!
 </div>
 </p>
 
+<h3>Re-Writing the Micro-Kernel With Packing</h3>
+
 <p>
 To finish, we shall implement a micro-kernel that uses $\tilde{A}_{i, p}$
 and $\tilde{B}_{p, j}$. The logic remains the same as the previous
@@ -800,6 +827,8 @@ implementation; so, I shall only show the final micro-kernel
   _mm256_storeu_pd(&amp;gamma(0, 3), gamma_0123_3);
 }</code></pre>
 </p>
+
+<h3>Autotuning After Packing</h3>
 
 <p>
 Let us now check the improvement after packing has been introduced.

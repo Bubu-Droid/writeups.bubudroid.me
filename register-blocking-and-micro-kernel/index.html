@@ -80,8 +80,10 @@ we are going to assume throughout that $m$, $n$, and $k$
 are divisible by $m_R$, $n_R$, and $k_R$ respectively.
 </p>
 
+<h2>A Simple Memory Model</h2>
+
 <p>
-For this post, we are going to make two crucial
+For this post, we are going to make a few crucial
 assumptions<span class="sidemark"></span>:
 <ul>
 <li>Our processor has only one core.</li>
@@ -121,6 +123,8 @@ over all registers.
 <figcaption>Illustration of scalar and SIMD registers</figcaption>
 </figure>
 </p>
+
+<h2>The Cost of Moving Data</h2>
 
 <p>
 Let $M = \frac{m}{m_R}$, $N = \frac{n}{n_R}$, and
@@ -175,6 +179,10 @@ Note that the overhead is decreasing w.r.t. $n_R$ and $m_R$.
 So, larger the size of the sub-matrix of $C$, the lower the
 overhead.
 </p>
+
+<h2>Reducing Register Occupancy</h2>
+
+<h3>Blocking the Loops</h3>
 
 <p>
 Before we try to find the optimal values for
@@ -245,6 +253,8 @@ are not directly divisible by $m_R$, $n_R$, or $k_R$ by
 taking the minimum between the block size and the remainder
 left over after dividing the dimension by block size.
 </p>
+
+<h3>Rank-1 Updates and Axpy Streaming</h3>
 
 <p>
 For multiplying two sub-matrices, we can
@@ -416,6 +426,11 @@ the simultaneous register occupancy; however, the overhead spikes up in this
 case which counters our primary aim.</span>
 </div>
 
+</p>
+
+<h3>Why We Need Intrinsics</h3>
+
+<p>
 The following plot shows the performance of our new
 <code>JI_P_Ger</code> implementation:
 <figure>
@@ -520,6 +535,8 @@ which translates to
 </table>
 when using registers.
 </p>
+
+<h3>Building the 4x4 Micro-Kernel</h3>
 
 <p>
 From this point on, we shall again stress on the assumption that
@@ -648,6 +665,8 @@ You can now try tweaking the <code>MR</code> and
 different sizes.
 </p>
 
+<h2>Choosing a Micro-Kernel Size</h2>
+
 <p>
 Let us now consider the ratio between flops and movement operations between
 the registers and memory. For our implementation, the current ratio is
@@ -709,6 +728,8 @@ $m_R = n_R$ which suggests us to use a micro-kernel whose parameters are
 relatively close to each other.
 </p>
 
+<h3>Theoretical Peak and Benchmarks</h3>
+
 <p>
 We know that a single SIMD register can perform FMA on $4$ doubles
 at a time. Modern processors have multiple FMA units per core.
@@ -752,6 +773,10 @@ micro-kernel.<span class="sidemark"></span>
 this blog-post.</span>
 For our upcoming posts, we shall use the $8 \times 6$ micro-kernel
 as the primary one.
+</p>
+
+<p>
+# TODO: add what we're going to do in our next post.
 </p>
   </body>
 </html>
