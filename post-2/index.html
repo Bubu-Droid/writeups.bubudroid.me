@@ -68,17 +68,17 @@
     <script src="static/script.js" defer></script>
   </head>
   <body>
-    <h1>Introduction to Subroutines for BLAS and Ordering the Loops</h1>
+    <h1>Introducing Subroutines for BLAS and Ordering the Loops</h1>
 
 <p>
-We're going to start this post by exploring how matrix
-operations are performed in memory and then develop
-mathematical foundation for the upcoming posts.
+We're going to start this post by exploring how matrix operations are
+performed in memory and then develop mathematical foundation for the
+upcoming posts.
 </p>
 
 <p>
-Before we begin, let me introduce notations and abbreviations
-which we'll be using throughout our project. For our context,
+Before we begin, let me introduce notations and abbreviations which
+we'll be using throughout our project. For our context,
 \[
 A = ((\alpha_{ip}))_{\substack{0 \le i \le m\\ \ 0 \le p \le k}},\quad
 B = ((\beta_{pj}))_{\substack{0 \le p \le k\\ \ 0 \le j \le n}},\quad
@@ -88,13 +88,13 @@ are going to be $m \times k$, $k \times n$, and $m \times n$
 matrices throughout with $\alpha_{ip}$, $\beta_{pj}$, and
 $\gamma_{ij}$ denoting the scalars of the respective matrices,
 unless otherwise mentioned.
-We use $x_i$ to denote the $i$-th column and
-$\tilde{x}_i^\mathsf{T}$ to denote the $i$-th row of the
-matrix $X$ respectively.<span class="sidemark"></span>
+We use $x_i$ to denote the $i$-th column and $\tilde{x}_i^\mathsf{T}$
+to denote the $i$-th row of the matrix $X$,
+respectively.<span class="sidemark"></span>
 <span class="sidenote">The notation might seem a bit ambiguous since
-$\tilde{x}_i^\mathsf{T}$ can easily be confused with
-$x_i^\mathsf{T}$ which is the transpose of the $i$-th column,
-not the $i$-th row -- note the $\sim$ on top of $x_i$.</span>
+$\tilde{x}_i^\mathsf{T}$ can easily be confused with $x_i^\mathsf{T}$
+which is the transpose of the $i$-th column, not the
+$i$-th row -- note the $\sim$ on top of $x_i$.</span>
 So, the matrix $X_{m \times n}$ can be decomposed as
 \[
 X = \left(x_0 \mid x_1 \mid \dots \mid x_{n-1} \right)
@@ -114,26 +114,18 @@ also abbreviated as “flops.” For benchmarking purposes,
 we count the number of giga-flops computed per second which
 is abbreviated as GFLOPS.
 
-<br>
-# TODO: change this into a question.
-<br>
-# TODO: add space beneath answer.
-<br>
-
-<div class="boxproblem">
-<span class="title-inline">Exercise.</span>
+<div class="boxquestion">
+<span class="title-inline">Question.</span>
 How many flops does it take to carry out the entire
-$AB + C$ operation?
+$C \leftarrow AB + C$ operation?
 </div>
 <details><summary>Answer</summary>
 $2mnk$.
 </details>
 
-<br>
-
 Let $T(m, n, k)$ denote the time taken to do the
-computation for $C = AB + C$,
-then the rate of computation is given by
+computation for $C \leftarrow AB + C$.
+Then the rate of computation is given by
 \[
 \frac{2mnk}{T(m, n, k)} \times 10^{-9}\ \text{GFLOPS}.
 \]
@@ -155,9 +147,9 @@ of a matrix (<code>A</code>) with column-major ordering
 is the number of elements one needs to skip to move from
 one column to the next in column-major storage, or from
 one row to the next row in row-major storage. This is
-also referred to as the stride of the matrix.<span class="sidemark"></span>
+also referred to as the <strong>stride</strong> of the matrix.<span class="sidemark"></span>
 
-<span class="sidenote">You can also use a row-major ordering instead, that would
+<span class="sidenote">You can also use a row-major ordering instead; that would
 just change the results of our analysis. We stick
 with the column-major ordering for the rest of this
 project.</span>
@@ -166,8 +158,8 @@ project.</span>
 <span class="title-inline">Problem.</span>
 Suppose the matrix $A_{m \times n}$
 has column-major ordering. Write a macro in C of the form
-<code>#define alpha(i, j) A[? * ldA + ?]</code>
-where <code>ldA</code> is the number of rows
+<code>#define alpha(i, j) A[? * ldA + ?]</code>,
+where <code>ldA</code> is the number of rows,
 which retrieves the value of the element at the $(i, j)$-th
 position.
 </div>
@@ -175,10 +167,6 @@ position.
 <details><summary>Answer.</summary>
 <pre><code class="language-c">#define alpha(i, j) A[(j) * ldA + (i)]</code></pre>
 </details>
-
-<br>
-# TODO: add some margin-bottom to answers
-<br>
 
 The table below summarizes how a matrix with column-major
 ordering is stored in memory.
@@ -284,7 +272,7 @@ $A$ must have the same leading dimension as that of $A$.
 </p>
 
 <p>
-As a starter for the next section, let's try to add the
+As a starter for the next section, let's try to sum the
 entries of an $m \times n$ matrix, $A$, using column-major
 ordering. A natural choice would be to first iterate through
 the position of the row and then through that of the column:
@@ -302,7 +290,12 @@ double Sum(int m, int n, double* A, int ldA) {
 }</code></pre>
 
 For the sake of simplicity, we consider throughout that
-floating point operations are associative and commutative.
+floating point operations in memory are associative and
+commutative.<span class="sidemark"></span>
+<span class="sidenote">Floating point operations in memory need not be associative!
+Try to reason why this should be true: each memory allocation
+has finitely many bytes, we need to round stuff when performing
+operations.</span>
 Then, it should be clear that swapping the order of the loops
 should not change value of the sum. So, for the second snippet,
 let's first try to iterate over the columns followed by the
@@ -341,29 +334,36 @@ above.
 <p>
 Recall that the entries of our matrix is stored in
 column-major ordering.
-The JI loop fixes a column number first and then iterates
-through row-wise entries of that column.
+The <code>JI</code> loop fixes a column number first
+and then iterates through row-wise entries of that column.
 So, while fetching entries from
 a column, we only need to lookup entries from
 contiguous memory locations till we hit the end of a column.
 However, the
-IJ loop fixes a row first and then iterates through
-column-wise entries of that row. This results in having
+<code>IJ</code> loop fixes a row first and then
+iterates through column-wise entries of that row.
+This results in having
 to <em>stride</em> through memory in order lookup
-entries. This is what causes the JI loop to outperform
-the IJ loop -- there are also other reasons like the CPU
+entries. This is what causes the <code>JI</code>
+loop to outperform
+the <code>IJ</code> loop -- there are also other
+reasons like the CPU
 pre-fetching entries and loading them into cache layers,
 which we shall discuss in upcoming posts.
 </p>
 
-# TODO: add diagram
+<figure>
+<img src="static/IJ-JI.png" style="width: 90%; height: auto;">
+<figcaption>Demonstration of why the JI loop outperforms the IJ loop</figcaption>
+</figure>
 
 <h2>Ordering the Loops of GEMM</h2>
 
 <p>
 Now let's try to try to generalize this idea to GEMM
 operations. We'll first implement $C = AB + C$
-using the naive IJP loop, i.e., the one we intuitively
+using the naive <code>IJP</code> loop, i.e.,
+the one we intuitively
 follow when performing mathematical operations:
 <pre><code class="language-c">#define alpha(i, j) A[(j) * ldA + i]
 #define beta(i, j) B[(j) * ldB + i]
@@ -407,10 +407,9 @@ Explain why the JPI loop ordering outperforms every other loop.
 Try to visualize each loop ordering: fix the outer two loops
 and try to iterate through the inner loop and see how the
 elements in the matrices are accessed. Then increase the
-value of the middle loop and do the same, followed by the
+counter of the middle loop and do the same, followed by the
 outer loop.
 </details>
-<br>
 This explains that the <code>gcc</code> compiler
 doesn't <em>automagically</em> re-order the loops in the source
 code.
@@ -453,7 +452,7 @@ AB + C &=
 <span class="sidenote">Fun fact: In Fortran 77 (the language in which original reference
 implementation of BLAS was written), only upto six
 alphanumeric characters are allowed to be used in a
-variable name, from which the name “axpy” came into
+variable name. This is where the name “axpy” came into
 existence.</span>
 </p>
 
@@ -517,12 +516,14 @@ $AB + C$.
 $2mnk$ and $mnk$ respectively.
 </details>
 
-<br>
-
 Now, you might ask why we ever need to introduce GFLOPS and
 not compute it in terms of number of FMAs needed. The reason
 is… bigger numbers! Yes, there's no other reason apart from
 largers numbers looking better in advertisements, lmao.
+</p>
+
+<p>
+# TODO: add what we're going to do in our next post.
 </p>
   </body>
 </html>
