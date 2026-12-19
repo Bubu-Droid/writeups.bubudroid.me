@@ -66,7 +66,7 @@
         <li>
           <a class="title" href="closing-remarks-on-gemm/">Closing Remarks About Project On Writing a GEMM Library From Scratch</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-19">2026-12-19</time>
             <span class="minutes">1 min</span>
           </div>
           <p class="excerpt">meow</p>
@@ -74,7 +74,7 @@
         <li>
           <a class="title" href="parallelizing-gemm-with-openmp/">Implementing Parallelism With Multi-Threading Using OpenMP</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-19">2026-12-19</time>
             <span class="minutes">1 min</span>
           </div>
           <p class="excerpt">WIP. We&#x27;re gonna implement multi-threading using OpenMP.</p>
@@ -82,7 +82,7 @@
         <li>
           <a class="title" href="cache-blocking-and-packing-loops/">Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-19">2026-12-19</time>
             <span class="minutes">18 min</span>
           </div>
           <p class="excerpt">We extend our previous memory model by introducing CPU cache layers and write an impelentation by blocking the sub-matrices into L2 cache. We autotune the $m_C$ and $k_C$ parameters before breaking down the implementation into five individual loops around the micro-kernel. We then introduce packing and pack the block matrices before delivering them to the micro-kernel. Finally, we re-calibrate the parameters for cache block sizes, $m_C$ and $k_C$, which leaves us with an implementation that matches the performance of BLIS.</p>
@@ -90,7 +90,7 @@
         <li>
           <a class="title" href="register-blocking-and-micro-kernel/">Blocking for Registers and Writing a Micro-Kernel Using Intrinsics</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-17">2026-12-17</time>
             <span class="minutes">15 min</span>
           </div>
           <p class="excerpt">We introduce a simple memory model with just registers and the main memory, and study the costs for computation and moving data between these memory layers. We then implement a naive GEMM with register blocking and use immintrin.h intrinsics to fortify the operations in micro-kernel. Finally, we study the efficiency of a large variety of micro-kernels and empirically benchmark them before settling down with an $8 \times 6$ micro-kernel.</p>
@@ -98,7 +98,7 @@
         <li>
           <a class="title" href="blas-subroutines-and-loop-orderings/">Introducing BLAS Subroutines and Ordering the Loops</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-14">2026-12-14</time>
             <span class="minutes">10 min</span>
           </div>
           <p class="excerpt">In this post, we introduce necessary conventions that we&#x27;re going to use throughout our project, elaborate on how matrices are stored in memory, understand why loop orderings matter, and learn how matrix multiplication can be broken down into BLAS subroutines.</p>
@@ -106,7 +106,7 @@
         <li>
           <a class="title" href="writing-gemm-from-scratch/">Writing a GEMM library from scratch that reaches BLIS-like performance</a>
           <div class="meta">
-            <time datetime="2026-10-28">2026-10-28</time>
+            <time datetime="2026-12-13">2026-12-13</time>
             <span class="minutes">5 min</span>
           </div>
           <p class="excerpt">The opening post of a series in which we study about how arithmetic operations work in memory and try to write an optimized GEMM library. In this post, we cover the prerequisites, instructions on how to set up the benchmarking workflow, and have an overview of what we&#x27;re going to cover in the upcoming posts.</p>

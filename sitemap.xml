@@ -2,30 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://writeups.bubudroid.me/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/closing-remarks-on-gemm/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/parallelizing-gemm-with-openmp/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/cache-blocking-and-packing-loops/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/register-blocking-and-micro-kernel/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-17</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/blas-subroutines-and-loop-orderings/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-14</lastmod>
   </url>
   <url>
     <loc>https://writeups.bubudroid.me/writing-gemm-from-scratch/</loc>
-    <lastmod>2026-10-28</lastmod>
+    <lastmod>2026-12-13</lastmod>
   </url>
 </urlset>
