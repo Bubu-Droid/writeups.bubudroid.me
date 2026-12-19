@@ -60,7 +60,7 @@ $K = \frac{k}{k_R}$. For now, we work with
 $m_R = n_R = k_R = 4$. Then our register is occupied by
 $3 \times 4 \times 4 = 48$ doubles which is less than $64$.
 Consider the following pseudo-code for carrying out the
-operation $C \leftarrow AB + C$.
+operation $C \leftarrow AB + C$:
 [code lang=plaintext]
 for j := 0, …, N - 1
   for i := 0, …, M - 1
@@ -377,7 +377,7 @@ This is partly due to the fact that the
 parameters aren't tuned and are naively set equal to $4$. However, we should
 also note that the current implementation builds on hope that the compiler
 converts the axpy operations into the intended machine code
-with each register holding four doubles. What we should do is use
+with each register holding $4$ doubles. What we should do is use
 [code mode=inline]immintrin.h[/code] intrinsics to make such operations
 deterministic instead of relying on the compiler.
 </p>
@@ -393,7 +393,7 @@ SIMD[sidemark][/sidemark] computation.
 [sidenote]SIMD stands for [u]S[/u]ingle-[u]I[/u]nstruction,
 [u]M[/u]ultiple-[u]D[/u]ata.[/sidenote]
 Recall that we had mentioned earlier that each SIMD register can store
-four doubles at a time. We shall now write a micro-kernel using intrinsics
+$4$ doubles at a time. We shall now write a micro-kernel using intrinsics
 to perform axpy operations using these SIMD registers:
 
 \[
@@ -476,7 +476,7 @@ when using registers.
 From this point on, we shall again stress on the assumption that
 $n$ is a multiple of $n_R$ and $m$ is a multiple of $m_R$.
 To use the intrinsic functions, we need to include the
-[code mode=inline]immintrin.h[/code] header file.
+[code mode=inline]immintrin.h[/code] header file:
 
 [code lang=c]
 #include <immintrin.h>
@@ -493,7 +493,7 @@ __m256d gamma_0123_3 = _mm256_loadu_pd(&gamma(0, 3));
 [/code]
 
 [code mode=inline]_mm256_loadu_pd[/code] actually populates vector
-register with four doubles starting from the address
+register with $4$ doubles starting from the address
 [code mode=inline]&gamma(0, 0)[/code].
 Now that we've loaded the sub-matrix of $C$, we need to load a column from
 micro-panel of $A$ and a single entry from a row of micro-panel of $B$ in
@@ -508,7 +508,7 @@ for (int p = 0; p < k; p++)
 [/code]
 
 and then declare a vector register for broadcasting $\beta_{p, j}$
-(all the four entries of the register shall store $\beta_{p, j}$.
+(all the four entries of the register shall store $\beta_{p, j}$).
 Then we load a column from the micro-panel of $A$ using
 
 [code lang=c]
@@ -527,7 +527,7 @@ We then perform the FMA operations using
 gamma_0123_0 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_0);
 [/code]
 
-We need to do the same for the other columns
+We need to do the same for the other columns:
 
 [code lang=c]
 beta_p_j = _mm256_broadcast_sd(&beta(p, 1));
@@ -541,7 +541,7 @@ gamma_0123_3 = _mm256_fmadd_pd(alpha_0123_p, beta_p_j, gamma_0123_3);
 [/code]
 
 To finish, we finally store the values after computation back into the
-memory from the registers
+memory from the registers:
 
 [code lang=c]
 _mm256_storeu_pd(&gamma(0, 0), gamma_0123_0);
@@ -633,12 +633,12 @@ Our primary aim is to find a micro-kernel
 for which the quantity
 $\frac{2n_Rm_R}{m_R+n_R}$ (flops/load) is maximized given the
 restriction that the number of SIMD registers occupied remains lesser than
-sixteen.
+$16$.
 </p>
 
 <p>
 The following table shows such a comparison between the number of
-SIMD registers needed and flops/load for a wide range of micro-kernels.
+SIMD registers needed and flops/load for a wide range of micro-kernels:
 
 <table class="flops-table">
   <thead>
@@ -690,7 +690,7 @@ is $51.2\text{ GFLOPS}$.
 
 The following plots show comparison between
 micro-kernels in their individual segments against BLIS as a
-reference implementation which goes substantially close to the peak.
+reference implementation which goes substantially close to the peak:
 [img src=static/segment_mr4.png width=90 caption="Performance comparison between 4xNR micro-kernels"][/img]
 [img src=static/segment_mr8.png width=90 caption="Performance comparison between 8xNR micro-kernels"][/img]
 [img src=static/segment_mr12.png width=90 caption="Performance comparison between 12xNR micro-kernels"][/img]

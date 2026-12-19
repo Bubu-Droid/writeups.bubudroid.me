@@ -72,7 +72,7 @@ dimension of the sub-matrices.[/sidenote]
 A naive approach is to partition $A$ into sub-matrices $A_{i, p}$ of
 dimension $m_C \times k_C$, $B$ into sub-matrices $B_{p, j}$ of dimension
 $k_C \times n_C$, and $C$ into sub-matrices $C_{i, j}$ of dimension
-$m_C \times n_C$.
+$m_C \times n_C$:
 [code lang=c]
 #define MC 144
 #define NC 144
@@ -112,7 +112,7 @@ void MyGemm(
 }
 [/code]
 The following plot shows the comparison between all possible loop orderings
-of the outer [code mode=inline]IJP[/code] loop.
+of the outer [code mode=inline]IJP[/code] loop:
 [img src=static/blocking_gain.png width=90 caption="Performance gain after introducing cache-blocking"][/img]
 </p>
 
@@ -198,7 +198,7 @@ Since we aren't blocking using $n_C$, this allows us to merge the inner
 outer [code mode=inline]J[/code] loop of [code mode=inline]JI_MRxNRKernel[/code],
 i.e., the code for [code mode=inline]PIJ_JI_8x6Kernel[/code] can now be simplified
 into [code mode=inline]PI_JI_8x6Kernel[/code] without having to trade off
-performance.
+performance:
 [code lang=c]
 #define MC 144
 #define NC 144
@@ -261,7 +261,7 @@ Let's view the change in performance after tuning the parameters.
 
 <p>
 Here is a visual representation as to how the five-loop kernel
-[code mode=inline]Gemm_JPI_JI_MRxNRKernel.c[/code] works.
+[code mode=inline]Gemm_JPI_JI_MRxNRKernel.c[/code] works:
 
 [img src=static/five-loops-unpacked-overview.png width=70 caption="Five loops around the micro-kernel"][/img]
 
@@ -416,14 +416,14 @@ Consider the following pair of rank-1 updates.
 \alpha_{0,p} \\ \alpha_{1,p} \\ \alpha_{2,p} \\ \alpha_{3,p}
 \end{pmatrix}
 \begin{pmatrix}
-\beta_{p,0} & \beta_{p,1} & \beta_{p,2} & \beta_{p,3}
+\beta_{p,0} \mid \beta_{p,1} \mid \beta_{p,2} \mid \beta_{p,3}
 \end{pmatrix}
 +
 \begin{pmatrix}
 \alpha_{0,p+1} \\ \alpha_{1,p+1} \\ \alpha_{2,p+1} \\ \alpha_{3,p+1}
 \end{pmatrix}
 \begin{pmatrix}
-\beta_{p+1,0} & \beta_{p+1,1} & \beta_{p+1,2} & \beta_{p+1,3}
+\beta_{p+1,0} \mid \beta_{p+1,1} \mid \beta_{p+1,2} \mid \beta_{p+1,3}
 \end{pmatrix}.
 \]
 
@@ -549,7 +549,7 @@ $\tilde{A}_{i, p}$ in a column-major order.
 
 <p>
 Let's now implement packing into the five-loops around the micro-kernel.
-The outermost, i.e., [code mode=inline]LoopFive[/code], remains identical
+The outermost, i.e., [code mode=inline]LoopFive[/code], remains identical:
 
 [img src=static/five-loops-packed-1.png width=70 caption="First loop in the packed five-loop implementation"][/img]
 [code lang=c]
@@ -691,7 +691,7 @@ the logic properly!
 <p>
 To finish, we shall implement a micro-kernel that uses $\tilde{A}_{i, p}$
 and $\tilde{B}_{p, j}$. The logic remains the same as the previous
-implementation; so, I shall only show the final micro-kernel
+implementation, so I shall only show the final micro-kernel:
 [code lang=c]
 void Gemm_MRxNRKernel_Packed(
     int k,

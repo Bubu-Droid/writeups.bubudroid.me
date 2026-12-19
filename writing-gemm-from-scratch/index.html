@@ -68,7 +68,7 @@
     <script src="static/script.js" defer></script>
   </head>
   <body>
-    <h1>Writing a GEMM implementation from scratch that reaches
+    <h1>Writing a GEMM library from scratch that reaches
 BLIS-like performance</h1>
 
 <p>
@@ -79,6 +79,12 @@ GEMM<span class="sidemark"></span> library, that reaches
 performance close to that of a similar reference
 implementation, called
 <a href="https://github.com/flame/blis" target="_blank">BLIS</a>.
+The aim of this project is not to write a competitive BLAS
+library that generalizes to any matrix dimensions, but to
+understand how memory and floating point operations work
+under the hood, and how we could optimize a naive GEMM
+implementation in a sequential manner to reach an implementation
+that reaches BLIS-like performance.
 <span class="sidenote">GEMM stands for
 <u>Ge</u>neral <u>M</u>atrix <u>M</u>ultiplication.
 For this project, we're going to set both the scale parameters
@@ -108,7 +114,7 @@ under <code>flags</code>.
 </p>
 
 <p>
-To get started we'll need to clone the
+To get started, we'll need to clone the
 <a href="https://github.com/flame/blis" target="_blank">BLIS repository</a>,
 which we are going to use as a reference implementation
 for this project, to benchmark against:
@@ -149,7 +155,7 @@ we first check if the boolean value set in CPU config
 is 1.
 <pre><code class="language-bash">cat /sys/devices/system/cpu/cpufreq/boost</code></pre>
 If it is 0, we do nothing; otherwise
-<code>su</code> to root and
+<code>su</code> into root and
 <code>echo</code> 0 into this file.
 
 We then set the performance governer so that the clock
@@ -192,9 +198,41 @@ Generates matrices filled with randomly chosen entries;
 to be used for benchmarking our implementation files.</li>
 <li><code>driver.c</code>: A benchmarking harness
 for measuring GFLOPS of a GEMM implementation.</li>
+<li><code>driver_MCxKC.c</code>: A benchmarking harness
+for autotuning the parameters for cache block sizes,
+$m_C$ and $k_C$.</li>
 </ul>
 </p>
 
-# TODO: write about what we're going to cover in each post
+<h2>What We're Going to Cover</h2>
+
+<p>
+Here is a rough outline of what we're going to do in the upcoming posts:
+<ul>
+<li><a href="../blas-subroutines-and-loop-orderings/" target="_blank">Introducing BLAS Subroutines and Ordering the Loops</a>:
+We start out by exploring how matrices are stored in memory, why the
+order of the loops matters, and how matrix-matrix multiplication can be
+broken down into axpy operations and rank-1 updates.</li>
+<li><a href="../register-blocking-and-micro-kernel/" target="_blank">Blocking for Registers and Writing a Micro-Kernel Using Intrinsics</a>:
+We block the matrices for the registers of the CPU and write a micro-kernel
+using SIMD intrinsics, which will be the building block for our library.</li>
+<li><a href="../cache-blocking-and-packing-loops/" target="_blank">Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel</a>:
+We bring the cache layers into the picture, wrap five loops around the
+micro-kernel, and introduce packing to make the performance uniform.</li>
+<li>(WIP) Finally, we drop the assumption that our processor has only one core and
+see how to spread the work across multiple cores.</li>
+</ul>
+
+A lot of reference has been taken from
+<a href="https://ulaff.net/" target="_blank">ULAFF</a>'s book on
+<a href="https://www.cs.utexas.edu/~flame/laff/pfhp/LAFF-On-PfHP.pdf" target="_blank">Programming for High Performance</a>
+without which this project wouldn't have been possible. I'm also indebted
+to them for the beautiful illustrations that I've borrowed and used in
+my posts. Last but not the least, the excalidraw diagrams that I've drawn
+are inspired
+by <a href="https://siboehm.com/" target="_blank">Siboehm</a>'s post on
+<a href="https://siboehm.com/articles/22/Fast-MMM-on-CPU" target="_blank">Fast
+Matrix Multiplication on CPU</a>.
+</p>
   </body>
 </html>
