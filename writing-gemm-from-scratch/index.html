@@ -152,11 +152,11 @@ computationally demanding operations, which ends up being
 a major aspect of inconsistencies during benchmarking.
 In order to turn off automatic clock speed boost,
 we first check if the boolean value set in CPU config
-is 1.
+is $1$.
 <pre><code class="language-bash">cat /sys/devices/system/cpu/cpufreq/boost</code></pre>
-If it is 0, we do nothing; otherwise
+If it is $0$, we do nothing; otherwise
 <code>su</code> into root and
-<code>echo</code> 0 into this file.
+<code>echo</code> $0$ into this file.
 
 We then set the performance governer so that the clock
 doesn't end up wandering below the cap:
@@ -166,8 +166,11 @@ these commands before benchmarking, every time you reboot
 you computer.
 </p>
 
-# TODO: link the files
-<br>
+<p>
+All of the source files associated with this project can be found
+in my GitHub repository,
+<a href="https://github.com/Bubu-Droid/opal" target="_blank">opal</a>.
+</p>
 
 <p>
 For this project, we're going to borrow a few utility
@@ -212,7 +215,7 @@ Here is a rough outline of what we're going to do in the upcoming posts:
 <li><a href="../blas-subroutines-and-loop-orderings/" target="_blank">Introducing BLAS Subroutines and Ordering the Loops</a>:
 We start out by exploring how matrices are stored in memory, why the
 order of the loops matters, and how matrix-matrix multiplication can be
-broken down into axpy operations and rank-1 updates.</li>
+broken down into axpy operations and rank-$1$ updates.</li>
 <li><a href="../register-blocking-and-micro-kernel/" target="_blank">Blocking for Registers and Writing a Micro-Kernel Using Intrinsics</a>:
 We block the matrices for the registers of the CPU and write a micro-kernel
 using SIMD intrinsics, which will be the building block for our library.</li>

@@ -254,28 +254,28 @@ taking the minimum between the block size and the remainder
 left over after dividing the dimension by block size.
 </p>
 
-<h3>Rank-1 Updates and Axpy Streaming</h3>
+<h3>Rank-$1$ Updates and Axpy Streaming</h3>
 
 <p>
 For multiplying two sub-matrices, we can
-decompose the product into rank-1 updates. This way,
+decompose the product into rank-$1$ updates. This way,
 we don't need to store the sub-matrices $A_{i, p}$
 and $B_{p, j}$ wholly and instead just load one column of
 $A_{i, p}$ and one row of $B_{p, j}$ at a time.
 
 <figure>
 <img src="static/gemm-ger-blocks.png" style="width: 90%; height: auto;">
-<figcaption>Illustration of using rank-1 updates for multiplying micro-tiles</figcaption>
+<figcaption>Illustration of using rank-$1$ updates for multiplying micro-tiles</figcaption>
 </figure>
 
 <figure>
 <img src="static/gemm-tile-ger.png" style="width: 90%; height: auto;">
-<figcaption>Illustration of how the rank-1 update works on a micro-tile</figcaption>
+<figcaption>Illustration of how the rank-$1$ update works on a micro-tile</figcaption>
 </figure>
 
 This drops our register occupancy to $m_Rn_R + m_R + n_R$.
 We can actually push this further by breaking down the
-rank-1 updates into axpy operations:
+rank-$1$ updates into axpy operations:
 \[
 \begin{pmatrix}
 \alpha_{0, p}\\
@@ -383,7 +383,7 @@ where <code>Gemm_P_Ger</code> is
     Ger(m, n, &amp;alpha(0, p), 1, &amp;beta(p, 0), ldB, C, ldC);
 }</code></pre>
 
-and <code>Ger</code> (rank-1 update) is
+and <code>Ger</code> (rank-$1$ update) is
 
 <pre><code class="language-c">void Ger(
     int m,
@@ -536,7 +536,7 @@ which translates to
 when using registers.
 </p>
 
-<h3>Building the 4x4 Micro-Kernel</h3>
+<h3>Building the $4 \times 4$ Micro-Kernel</h3>
 
 <p>
 From this point on, we shall again stress on the assumption that
@@ -563,7 +563,7 @@ order to perform axpy operations.
 
 <figure>
 <img src="static/gemm-micro-impl.png" style="width: 90%; height: auto;">
-<figcaption>Illustration of 4x4 micro-kernel implementation</figcaption>
+<figcaption>Illustration of $4 \times 4$ micro-kernel implementation</figcaption>
 </figure>
 
 We first start a loop for iterating through the micro-panel using
@@ -703,21 +703,21 @@ SIMD registers needed and flops/load for a wide range of micro-kernels:
     </tr>
   </thead>
   <tbody>
-    <tr><td>4 &times; 1</td><td>3</td><td>8/5 = 1.60</td></tr>
-    <tr><td>4 &times; 2</td><td>4</td><td>16/6 = 2.66</td></tr>
-    <tr><td>4 &times; 4</td><td>6</td><td>32/8 = 4.00</td></tr>
-    <tr><td>4 &times; 8</td><td>10</td><td>64/12 = 5.33</td></tr>
-    <tr><td>4 &times; 12</td><td>14</td><td>96/16 = 6.00</td></tr>
-    <tr><td>4 &times; 14</td><td>16</td><td>112/18 = 6.22</td></tr>
-    <tr><td>8 &times; 1</td><td>5</td><td>16/9 = 1.78</td></tr>
-    <tr><td>8 &times; 2</td><td>7</td><td>32/10 = 3.20</td></tr>
-    <tr><td>8 &times; 4</td><td>11</td><td>64/12 = 5.33</td></tr>
-    <tr><td>8 &times; 6</td><td>15</td><td>96/14 = 6.86</td></tr>
-    <tr><td>8 &times; 8</td><td>19</td><td>128/16 = 8.00</td></tr>
-    <tr><td>12 &times; 1</td><td>7</td><td>24/13 = 1.85</td></tr>
-    <tr><td>12 &times; 2</td><td>10</td><td>48/14 = 3.43</td></tr>
-    <tr><td>12 &times; 4</td><td>16</td><td>96/16 = 6.00</td></tr>
-    <tr><td>12 &times; 6</td><td>22</td><td>144/18 = 8.00</td></tr>
+    <tr><td>\(4 \times 1\)</td><td>\(3\)</td><td>\(8/5 = 1.60\)</td></tr>
+    <tr><td>\(4 \times 2\)</td><td>\(4\)</td><td>\(16/6 = 2.66\)</td></tr>
+    <tr><td>\(4 \times 4\)</td><td>\(6\)</td><td>\(32/8 = 4.00\)</td></tr>
+    <tr><td>\(4 \times 8\)</td><td>\(10\)</td><td>\(64/12 = 5.33\)</td></tr>
+    <tr><td>\(4 \times 12\)</td><td>\(14\)</td><td>\(96/16 = 6.00\)</td></tr>
+    <tr><td>\(4 \times 14\)</td><td>\(16\)</td><td>\(112/18 = 6.22\)</td></tr>
+    <tr><td>\(8 \times 1\)</td><td>\(5\)</td><td>\(16/9 = 1.78\)</td></tr>
+    <tr><td>\(8 \times 2\)</td><td>\(7\)</td><td>\(32/10 = 3.20\)</td></tr>
+    <tr><td>\(8 \times 4\)</td><td>\(11\)</td><td>\(64/12 = 5.33\)</td></tr>
+    <tr><td>\(8 \times 6\)</td><td>\(15\)</td><td>\(96/14 = 6.86\)</td></tr>
+    <tr><td>\(8 \times 8\)</td><td>\(19\)</td><td>\(128/16 = 8.00\)</td></tr>
+    <tr><td>\(12 \times 1\)</td><td>\(7\)</td><td>\(24/13 = 1.85\)</td></tr>
+    <tr><td>\(12 \times 2\)</td><td>\(10\)</td><td>\(48/14 = 3.43\)</td></tr>
+    <tr><td>\(12 \times 4\)</td><td>\(16\)</td><td>\(96/16 = 6.00\)</td></tr>
+    <tr><td>\(12 \times 6\)</td><td>\(22\)</td><td>\(144/18 = 8.00\)</td></tr>
   </tbody>
 </table>
 
@@ -747,15 +747,15 @@ micro-kernels in their individual segments against BLIS as a
 reference implementation which goes substantially close to the peak:
 <figure>
 <img src="static/segment_mr4.png" style="width: 90%; height: auto;">
-<figcaption>Performance comparison between 4xNR micro-kernels</figcaption>
+<figcaption>Performance comparison between $4 \times \text{NR}$ micro-kernels</figcaption>
 </figure>
 <figure>
 <img src="static/segment_mr8.png" style="width: 90%; height: auto;">
-<figcaption>Performance comparison between 8xNR micro-kernels</figcaption>
+<figcaption>Performance comparison between $8 \times \text{NR}$ micro-kernels</figcaption>
 </figure>
 <figure>
 <img src="static/segment_mr12.png" style="width: 90%; height: auto;">
-<figcaption>Performance comparison between 12xNR micro-kernels</figcaption>
+<figcaption>Performance comparison between $12 \times \text{NR}$ micro-kernels</figcaption>
 </figure>
 </p>
 
@@ -763,7 +763,7 @@ reference implementation which goes substantially close to the peak:
 Now, we compare the most efficient micro-kernel from each segment.
 <figure>
 <img src="static/kernels.png" style="width: 90%; height: auto;">
-<figcaption>Performance comparison between 4x4, 8x6, and 12x4 micro-kernels</figcaption>
+<figcaption>Performance comparison between $4 \times 4$, $8 \times 6$, and $12 \times 4$ micro-kernels</figcaption>
 </figure>
 
 As you can see, in practice, there are micro-kernel

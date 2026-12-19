@@ -242,13 +242,7 @@ double Sum(int m, int n, double* A, int ldA) {
 
 For the sake of simplicity, we consider throughout that
 floating point operations in memory are associative and
-commutative.[sidemark][/sidemark]
-[sidenote]
-Floating point operations in memory need not be associative!
-Try to reason why this should be true: each memory allocation
-has finitely many bytes, we need to round stuff when performing
-operations.
-[/sidenote]
+commutative.
 Then, it should be clear that swapping the order of the loops
 should not change value of the sum. So, for the second snippet,
 let's first try to iterate over the columns followed by the
@@ -407,14 +401,14 @@ existence.
 [/sidenote]
 </p>
 
-[h3]Rank-1 Updates[/h3]
+[h3]Rank-$1$ Updates[/h3]
 
 <p>
-A [b]rank-1 update[/b] operation stands for
+A [b]rank-$1$ update[/b] operation stands for
 $A \leftarrow xy^\mathsf{T} + A$ where $x$ and $y$
 are column vectors.[sidemark][/sidemark]
 A matrix-matrix multiplication can be broken down into
-rank-1 updates as follows:
+rank-$1$ updates as follows:
 
 \[
 \begin{align*}
@@ -428,7 +422,7 @@ AB + C &= \sum_{p=0}^{k-1} a_p \widetilde{b}_p^T + C \\
 \]
 
 [sidenote]
-It should be clear why we call this a rank-1 update.
+It should be clear why we call this a rank-$1$ update.
 [/sidenote]
 </p>
 
@@ -483,7 +477,7 @@ largers numbers looking better in advertisements, lmao.
 <p>
 We now know how matrices sit in memory, why the order of the loops
 matters, and how matrix-matrix multiplication can be broken down into
-axpy operations and rank-1 updates. In the next post, we shall put these
+axpy operations and rank-$1$ updates. In the next post, we shall put these
 to use. We're going to partition the matrices into small blocks that fit
 inside the registers of the CPU and see how much time we spend on moving
 data around. Then, we shall write a micro-kernel using SIMD intrinsics

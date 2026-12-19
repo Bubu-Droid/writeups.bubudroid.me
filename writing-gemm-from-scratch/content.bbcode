@@ -96,13 +96,13 @@ computationally demanding operations, which ends up being
 a major aspect of inconsistencies during benchmarking.
 In order to turn off automatic clock speed boost,
 we first check if the boolean value set in CPU config
-is 1.
+is $1$.
 [code lang=bash]
 cat /sys/devices/system/cpu/cpufreq/boost
 [/code]
-If it is 0, we do nothing; otherwise
+If it is $0$, we do nothing; otherwise
 [code mode=inline]su[/code] into root and
-[code mode=inline]echo[/code] 0 into this file.
+[code mode=inline]echo[/code] $0$ into this file.
 
 We then set the performance governer so that the clock
 doesn't end up wandering below the cap:
@@ -114,8 +114,11 @@ these commands before benchmarking, every time you reboot
 you computer.
 </p>
 
-# TODO: link the files
-<br>
+<p>
+All of the source files associated with this project can be found
+in my GitHub repository,
+[url link=https://github.com/Bubu-Droid/opal]opal[/url].
+</p>
 
 <p>
 For this project, we're going to borrow a few utility
@@ -173,7 +176,7 @@ Here is a rough outline of what we're going to do in the upcoming posts:
 [url link=../blas-subroutines-and-loop-orderings/]Introducing BLAS Subroutines and Ordering the Loops[/url]:
 We start out by exploring how matrices are stored in memory, why the
 order of the loops matters, and how matrix-matrix multiplication can be
-broken down into axpy operations and rank-1 updates.
+broken down into axpy operations and rank-$1$ updates.
 [/*]
 [*]
 [url link=../register-blocking-and-micro-kernel/]Blocking for Registers and Writing a Micro-Kernel Using Intrinsics[/url]:

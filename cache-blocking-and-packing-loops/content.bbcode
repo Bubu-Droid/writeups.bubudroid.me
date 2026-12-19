@@ -16,8 +16,8 @@ using [code mode=inline]lstopo[/code]. Here is the memory layout for
 my Ryzen 7 7735HS CPU:
 [img src=static/memory-layout.svg width=90 caption="Memory layout of Ryzen 7 7735HS CPU"][/img]
 For my CPU, there are $8$ cores in total and each core has three levels of cache:
-32 KBs of L1 cache (or more precisely, L1d cache), 512 KBs of L2 cache, and
-16 MBs of L3 cache.
+$32$ KBs of L1 cache (or more precisely, L1d cache), $512$ KBs of L2 cache, and
+$16$ MBs of L3 cache.
 </p>
 
 [h2]Cache Replacement and the Refined Memory Model[/h2]
@@ -56,7 +56,7 @@ The crux of [b]cache blocking[/b] is bringing in essential
 $A$, $B$, and $C$ and storing them into the cache layer,
 thereby helping in reducing the latency of bringing in data from the memory
 every time we need to perform operations in new blocks.
-My architecture has 512 KBs of L2 cache memory. So, the largest dimension $n$
+My architecture has $512$ KBs of L2 cache memory. So, the largest dimension $n$
 of three identical square matrices filled with doubles, that can be
 embedded into the L2 cache layer is
 $\left\lfloor\sqrt{\frac{512 \times 1024}{8 \times 3}}\right\rfloor = 147$.
@@ -168,7 +168,7 @@ illustration for [code mode=inline]JI_4x4Kernel[/code]:
   <img src="static/ji4x4-2.png">
   <img src="static/ji4x4-3.png">
   <img src="static/ji4x4-4.png">
-  <figcaption>Impelentation of 4x4 kernel with each image corresponding to a value of J</figcaption>
+  <figcaption>Impelentation of $4 \times 4$ kernel with each image corresponding to a value of J</figcaption>
 </figure>
 
 We can note that the $m_R \times n_R$ micro-tile of $C_{i, j}$ isn't
@@ -249,9 +249,9 @@ sub-matrix $A_{i, p}$. We shall do so by testing over a large range of choices
 for the tuple $(m_C, k_C)$
 with $m = n = k = 960$. This methodology of empirically choosing the best
 parameters is referred to as [b]autotuning[/b].
-<br>
+
 [img src=static/mc_kc.png width=90 caption="Heatmap of empirical test for choosing best MC and KC parameters"][/img]
-<br>
+
 The plot above suggests us to choose $m_C=504$ and $k_C=44$.
 Let's view the change in performance after tuning the parameters.
 [img src=static/tuned.png width=90 caption="Change in performance after empirically tuning MC and KC"][/img]
@@ -403,7 +403,7 @@ of [b]packing[/b].
 </p>
 
 <p>
-Consider the following pair of rank-1 updates.
+Consider the following pair of rank-$1$ updates.
 \[
 \begin{pmatrix}
 \gamma_{0,0} & \gamma_{0,1} & \gamma_{0,2} & \gamma_{0,3} \\
