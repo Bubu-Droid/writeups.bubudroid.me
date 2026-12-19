@@ -48,7 +48,6 @@ and main memory.[/*]
 [img src=static/complete-memory-model.png width=70 caption="Complete memory model with registers, CPU cache layers, and main memory"][/img]
 </p>
 
-
 [h2]Blocking for the Cache[/h2]
 
 <p>
@@ -751,6 +750,13 @@ update the old parameters and re-plot the implementation.
 Voila! We beat our reference implementation! xD
 </p>
 
+[h2]What's Next[/h2]
+
 <p>
-# TODO: add what we're going to do in our next post.
+So far, we've been assuming throughout that our processor has only one
+core. That's not how modern CPUs work -- my Ryzen 7 7735HS has $8$ of them,
+and we've been using just one. In the next post, we shall drop this
+assumption and see how to spread the work across multiple cores. We're going
+to figure out which of the five loops can be parallelized and how the cores
+share the cache layers between them.
 </p>

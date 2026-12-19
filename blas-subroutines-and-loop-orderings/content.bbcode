@@ -478,6 +478,14 @@ is… bigger numbers! Yes, there's no other reason apart from
 largers numbers looking better in advertisements, lmao.
 </p>
 
+[h2]What's Next[/h2]
+
 <p>
-# TODO: add what we're going to do in our next post.
+We now know how matrices sit in memory, why the order of the loops
+matters, and how matrix-matrix multiplication can be broken down into
+axpy operations and rank-1 updates. In the next post, we shall put these
+to use. We're going to partition the matrices into small blocks that fit
+inside the registers of the CPU and see how much time we spend on moving
+data around. Then, we shall write a micro-kernel using SIMD intrinsics
+which will be the building block for the rest of our project.
 </p>

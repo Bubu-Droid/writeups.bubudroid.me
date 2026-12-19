@@ -775,8 +775,17 @@ For our upcoming posts, we shall use the $8 \times 6$ micro-kernel
 as the primary one.
 </p>
 
+<h2>What's Next</h2>
+
 <p>
-# TODO: add what we're going to do in our next post.
+We now have a micro-kernel which keeps its data in the registers, and
+we've settled on the $8 \times 6$ one to carry forward. However, we've
+been pretending that there's nothing between the registers and the main
+memory, which isn't true. In the next post, we shall bring the cache
+layers into the picture. We're going to block the matrices for the cache,
+wrap five loops around our micro-kernel, and then introduce packing to
+get rid of the dips in performance. Let's see how close we can get to
+BLIS!
 </p>
   </body>
 </html>
