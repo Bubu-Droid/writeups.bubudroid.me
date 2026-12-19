@@ -29,8 +29,8 @@ We shall refine these assumptions later on.
 
 The register is the fastest accessible memory location
 for the CPU. In order to perform floating point operations,
-each CPU core has a dedicated unit called the floating-point
-unit (FPU) which performs operations on the numbers present
+each CPU core has a dedicated unit called the [b]floating-point
+unit (FPU)[/b] which performs operations on the numbers present
 in the register of the core. In order to optimize the GEMM,
 our goal is going to be loading entries of the matrix from
 memory into the registers as efficiently as possible.
@@ -249,9 +249,9 @@ $m_Rn_R + m_R + 1$ since we need to store only a single
 $\beta_{i, p}$ at a time, and the entry $\beta_{i, p}$
 isn't used any further.
 We now note that we don't need to partition $A$ and $B$
-into $m_R \times k_R$ and $k_R \times n_R$ micro-tiles anymore.
-Instead, we can partition $A$ into $m_R \times k$ row micro-panels
-and $B$ into $k \times n_R$ column micro-panels and [i]stream[/i] them into
+into $m_R \times k_R$ and $k_R \times n_R$ [b]micro-tiles[/b] anymore.
+Instead, we can partition $A$ into $m_R \times k$ row [b]micro-panels[/b]
+and $B$ into $k \times n_R$ column [b]micro-panels[/b] and [i]stream[/i] them into
 the multiplication loop.
 
 [img src=static/gemm-stream-micro-panels.png width=90 caption="Streaming micro-panels of $A_{i, p}$ and $B_{p, j}$"][/img]
@@ -389,7 +389,7 @@ We shall now write a micro-kernel which builds on the same logic as that of
 [code mode=inline]JI_P_Ger[/code]. The cores of modern CPUs can perform
 multiple FMA operations on entries of small vectors instead of performing
 the same on corresponding entries in those vectors. This is referred to as
-SIMD[sidemark][/sidemark] computation.
+[b]SIMD computation[/b][sidemark][/sidemark].
 [sidenote]SIMD stands for [u]S[/u]ingle-[u]I[/u]nstruction,
 [u]M[/u]ultiple-[u]D[/u]ata.[/sidenote]
 Recall that we had mentioned earlier that each SIMD register can store

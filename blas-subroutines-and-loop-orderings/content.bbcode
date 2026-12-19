@@ -49,9 +49,9 @@ X = \left(x_0 \mid x_1 \mid \dots \mid x_{n-1} \right)
 <p>
 The performance of matrix-matrix multiplication is
 measured in billions of floating point operations,
-also abbreviated as “flops.” For benchmarking purposes,
+also abbreviated as [b]flops[/b]. For benchmarking purposes,
 we count the number of giga-flops computed per second which
-is abbreviated as GFLOPS.
+is abbreviated as [b]GFLOPS[/b].
 
 [question]
 How many flops does it take to carry out the entire
@@ -84,7 +84,7 @@ of such a memory layout.
 [h3]The Leading Dimension[/h3]
 
 <p>
-The leading dimension ([code mode=inline]ldA[/code])
+The [b]leading dimension ([code mode=inline]ldA[/code])[/b]
 of a matrix ([code mode=inline]A[/code]) with column-major ordering
 is the number of elements one needs to skip to move from
 one column to the next in column-major storage, or from
@@ -376,7 +376,7 @@ of vectors.
 [h3]AXPY Operations[/h3]
 
 <p>
-An axpy operation stands for $y \leftarrow ax + y$ where
+An [b]axpy operation[/b] stands for $y \leftarrow ax + y$ where
 $x$ and $y$ are column vectors.[sidemark][/sidemark]
 A matrix-matrix multiplication can be broken down into
 axpy operations as follows:
@@ -410,7 +410,7 @@ existence.
 [h3]Rank-1 Updates[/h3]
 
 <p>
-A rank-1 update operation stands for
+A [b]rank-1 update[/b] operation stands for
 $A \leftarrow xy^\mathsf{T} + A$ where $x$ and $y$
 are column vectors.[sidemark][/sidemark]
 A matrix-matrix multiplication can be broken down into
@@ -454,7 +454,7 @@ cuBLAS[/url], etc.
 <p>
 We've noticed so far that every matrix or vector multiplication
 is paired with an addition into a
-[i]fused-multiply add[/i] (FMA). Since our CPU architecture
+[b]fused-multiply add (FMA)[/b]. Since our CPU architecture
 has support for FMA, the fused-multiply add is treated as a
 single operation which reduces the number of operations
 needed by half. In fact, FMA has better precision than

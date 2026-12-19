@@ -100,8 +100,8 @@ and main memory.</li>
 
 The register is the fastest accessible memory location
 for the CPU. In order to perform floating point operations,
-each CPU core has a dedicated unit called the floating-point
-unit (FPU) which performs operations on the numbers present
+each CPU core has a dedicated unit called the <strong>floating-point
+unit (FPU)</strong> which performs operations on the numbers present
 in the register of the core. In order to optimize the GEMM,
 our goal is going to be loading entries of the matrix from
 memory into the registers as efficiently as possible.
@@ -321,9 +321,9 @@ $m_Rn_R + m_R + 1$ since we need to store only a single
 $\beta_{i, p}$ at a time, and the entry $\beta_{i, p}$
 isn't used any further.
 We now note that we don't need to partition $A$ and $B$
-into $m_R \times k_R$ and $k_R \times n_R$ micro-tiles anymore.
-Instead, we can partition $A$ into $m_R \times k$ row micro-panels
-and $B$ into $k \times n_R$ column micro-panels and <em>stream</em> them into
+into $m_R \times k_R$ and $k_R \times n_R$ <strong>micro-tiles</strong> anymore.
+Instead, we can partition $A$ into $m_R \times k$ row <strong>micro-panels</strong>
+and $B$ into $k \times n_R$ column <strong>micro-panels</strong> and <em>stream</em> them into
 the multiplication loop.
 
 <figure>
@@ -455,7 +455,7 @@ We shall now write a micro-kernel which builds on the same logic as that of
 <code>JI_P_Ger</code>. The cores of modern CPUs can perform
 multiple FMA operations on entries of small vectors instead of performing
 the same on corresponding entries in those vectors. This is referred to as
-SIMD<span class="sidemark"></span> computation.
+<strong>SIMD computation</strong><span class="sidemark"></span>.
 <span class="sidenote">SIMD stands for <u>S</u>ingle-<u>I</u>nstruction,
 <u>M</u>ultiple-<u>D</u>ata.</span>
 Recall that we had mentioned earlier that each SIMD register can store

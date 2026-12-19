@@ -125,7 +125,7 @@ and main memory.</li>
 <h2>Blocking for the Cache</h2>
 
 <p>
-The crux of cache blocking is bringing in essential
+The crux of <strong>cache blocking</strong> is bringing in essential
 (but larger than those of used for registers) blocks of sub-matrices of
 $A$, $B$, and $C$ and storing them into the cache layer,
 thereby helping in reducing the latency of bringing in data from the memory
@@ -476,10 +476,10 @@ as seen in the case of our reference implementation, BLIS.
 
 <p>
 Modern processors employ a mechanism known as
-<a href="https://en.wikipedia.org/wiki/Cache_prefetching" target="_blank">hardware pre-fetching</a>
+<a href="https://en.wikipedia.org/wiki/Cache_prefetching" target="_blank"><strong>hardware pre-fetching</strong></a>
 which tries to speculatively load data from memory into caches based
 on usage patterns. The processor organizes memory in terms of
-<a href="https://en.wikipedia.org/wiki/Page_(computer_memory)" target="_blank">pages</a>,
+<a href="https://en.wikipedia.org/wiki/Page_(computer_memory)" target="_blank"><strong>pages</strong></a>,
 which is a contiguous block of $4$ KBs of memory.
 We had previously noted that the leading dimension of a sub-matrix
 remains the same as that of the parent matrix. So, when we run at the
