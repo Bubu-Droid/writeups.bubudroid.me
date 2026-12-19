@@ -12,8 +12,9 @@ uv run build.py  (or python3 build.py, with Python 3.12+)
 
 With --check (used by the pre-push hook), fail if anything had to be updated.
 With --rebuild, first build every post's page again from its content.bbcode
-with bloops, e.g., after updating bloops; set BLOOPS to run another bloops,
-such as BLOOPS="uv run --project ../bloops bloops".
+with bloops, e.g., after updating bloops. It runs the local checkout at
+~/bloops; set BLOOPS to run another bloops, such as BLOOPS="bloops" for the
+installed one.
 """
 
 import argparse
@@ -35,7 +36,11 @@ START, END = "<!-- posts:start -->", "<!-- posts:end -->"
 # keeps prettier from reformatting the list, which build.py owns
 IGNORE = "<!-- prettier-ignore -->"
 
-BLOOPS = shlex.split(os.environ.get("BLOOPS", "bloops"))
+# the local checkout of bloops, unless BLOOPS says otherwise
+LOCAL_BLOOPS = Path.home() / "bloops" / "src" / "bloops"
+BLOOPS = shlex.split(
+    os.environ.get("BLOOPS", f"uv run {shlex.quote(str(LOCAL_BLOOPS))}")
+)
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 TITLE = re.compile(r"<title>.*?</title>", re.DOTALL)
@@ -373,7 +378,8 @@ def rebuild_pages() -> None:
             )
         except FileNotFoundError:
             raise SystemExit(
-                f"{BLOOPS[0]!r} not found: install bloops, or set BLOOPS"
+                f"{BLOOPS[0]!r} not found: check that {LOCAL_BLOOPS} exists"
+                " and uv is installed, or set BLOOPS"
             ) from None
         if result.returncode:
             raise SystemExit(
