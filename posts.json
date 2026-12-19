@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "title": "Closing Remarks About Project On Writing a GEMM Library From Scratch",
+    "slug": "closing-remarks-on-gemm",
+    "date": "2026-10-28",
+    "excerpt": "meow"
+  },
+  {
+    "title": "Implementing Parallelism With Multi-Threading Using OpenMP",
+    "slug": "parallelizing-gemm-with-openmp",
+    "date": "2026-10-28",
+    "excerpt": "WIP. We're gonna implement multi-threading using OpenMP."
+  },
+  {
+    "title": "Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel",
+    "slug": "cache-blocking-and-packing-loops",
+    "date": "2026-10-28",
+    "excerpt": "We extend our previous memory model by introducing CPU cache layers and write an impelentation by blocking the sub-matrices into L2 cache. We autotune the $m_C$ and $k_C$ parameters before breaking down the implementation into five individual loops around the micro-kernel. We then introduce packing and pack the block matrices before delivering them to the micro-kernel. Finally, we re-calibrate the parameters for cache block sizes, $m_C$ and $k_C$, which leaves us with an implementation that matches the performance of BLIS."
+  },
+  {
+    "title": "Blocking for Registers and Writing a Micro-Kernel Using Intrinsics",
+    "slug": "register-blocking-and-micro-kernel",
+    "date": "2026-10-28",
+    "excerpt": "We introduce a simple memory model with just registers and the main memory, and study the costs for computation and moving data between these memory layers. We then implement a naive GEMM with register blocking and use immintrin.h intrinsics to fortify the operations in micro-kernel. Finally, we study the efficiency of a large variety of micro-kernels and empirically benchmark them before settling down with an $8 \\times 6$ micro-kernel."
+  },
+  {
+    "title": "Introducing BLAS Subroutines and Ordering the Loops",
+    "slug": "blas-subroutines-and-loop-orderings",
+    "date": "2026-10-28",
+    "excerpt": "In this post, we introduce necessary conventions that we're going to use throughout our project, elaborate on how matrices are stored in memory, understand why loop orderings matter, and learn how matrix multiplication can be broken down into BLAS subroutines."
+  },
+  {
+    "title": "Writing a GEMM library from scratch that reaches BLIS-like performance",
+    "slug": "writing-gemm-from-scratch",
+    "date": "2026-10-28",
+    "excerpt": "The opening post of a series in which we study about how arithmetic operations work in memory and try to write an optimized GEMM library. In this post, we cover the prerequisites, instructions on how to set up the benchmarking workflow, and have an overview of what we're going to cover in the upcoming posts."
+  }
+]

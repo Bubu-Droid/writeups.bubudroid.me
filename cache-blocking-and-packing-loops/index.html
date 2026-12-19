@@ -3,12 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bloops Preview</title>
-    <link
-      rel="icon"
-      type="image/x-icon"
-      href="https://avatar.artofproblemsolving.com/avatar_778606.png"
-    />
+    <title>Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel</title>
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
@@ -849,7 +846,7 @@ update the old parameters and re-plot the implementation.
 <img src="static/packing_tuned.png" style="width: 90%; height: auto;">
 <figcaption>Performance gain after autotuning MC and KC for packed implementation</figcaption>
 </figure>
-Voila! We beat our reference implementation! xD
+Voila! We match the performance of our reference implementation! xD
 </p>
 
 <h2>What's Next</h2>
@@ -862,5 +859,11 @@ assumption and see how to spread the work across multiple cores. We're going
 to figure out which of the five loops can be parallelized and how the cores
 share the cache layers between them.
 </p>
+    <footer class="credits">
+      Made with <a href="https://github.com/Bubu-Droid/bloops">bloops</a>
+      and the
+      <a href="https://github.com/Bubu-Droid/nekopurrin">nekopurrin</a>
+      template.
+    </footer>
   </body>
 </html>
