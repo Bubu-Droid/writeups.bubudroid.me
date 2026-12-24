@@ -6,6 +6,16 @@
     <title>Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel</title>
     <link rel="icon" href="../favicon.ico" sizes="any" />
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="writeups.bubudroid.me" />
+    <meta property="og:title" content="Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel" />
+    <meta property="og:description" content="We extend our previous memory model by introducing CPU cache layers and write an impelentation by blocking the sub-matrices into L2 cache. We autotune the $m_C$ and $k_C$ parameters before breaking down the implementation into five individual loops around the micro-kernel. We then introduce packing and pack the block matrices before delivering them to the micro-kernel. Finally, we re-calibrate the parameters for cache block sizes, $m_C$ and $k_C$, which leaves us with an implementation that matches the performance of BLIS." />
+    <meta property="og:url" content="https://writeups.bubudroid.me/cache-blocking-and-packing-loops/" />
+    <meta property="og:image" content="https://writeups.bubudroid.me/cache-blocking-and-packing-loops/static/card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Implementing CPU Cache Blocking and Packing Five Loops Around Micro-Kernel" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
