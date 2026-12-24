@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Directed Angles in Geometry, Done Correctly</title>
+    <link rel="icon" href="../favicon.ico" sizes="any" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="writeups.bubudroid.me" />
+    <meta
+      property="og:title"
+      content="Directed Angles in Geometry, Done Correctly"
+    />
+    <meta
+      property="og:description"
+      content="A short post on what the angle notations in olympiad geometry really mean. We start with vanilla angles, which ignore orientation, then move on to directed angles taken modulo $180^{\circ}$, where the direction of rotation decides the sign, and finally pin down what $\measuredangle (\ell_1, \ell_2)$ means for two lines."
+    />
+    <meta
+      property="og:url"
+      content="https://writeups.bubudroid.me/dir-angles-in-geo/"
+    />
+    <meta
+      property="og:image"
+      content="https://writeups.bubudroid.me/dir-angles-in-geo/static/card.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Directed Angles in Geometry, Done Correctly"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@catppuccin/highlightjs@1.0.1/css/catppuccin-variables.css"
+      integrity="sha384-M0GSf48HLWBBgQ/KARCdcZIaQkGPHFbmTLg1UcXDue0b7EAaFO/f/zo2ooDJqDvj"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="static/style.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "night"
+            : "day");
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <script
+      defer
+      src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/highlight.min.js"
+      integrity="sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      addEventListener("DOMContentLoaded", () => hljs.highlightAll());
+    </script>
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: { "[+]": [["$", "$"]] },
+        },
+        svg: {
+          fontCache: "global",
+        },
+        output: {
+          displayOverflow: "linebreak",
+          linebreaks: {
+            inline: true,
+            width: "100%",
+            lineleading: 0.2,
+            LinebreakVisitor: null,
+          },
+        },
+      };
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-svg.js"
+      integrity="sha384-my9P1jDckpHD+5LZsLQ0gaiCl/RMO32HaqwBtbo/25QIMVr6xXIUCg1jvdSRcvb4"
+      crossorigin="anonymous"
+    ></script>
+    <script src="static/script.js" defer></script>
+  </head>
+  <body>
+    <nav class="home-link">
+      <a href="../">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Back to home
+      </a>
+    </nav>
+    <h1>Directed Angles in Geometry, Done Correctly</h1>
+    <p class="post-date"><time datetime="2024-11-03">November 3, 2024</time></p>
+
+<p>
+This is going to be a very short blog-post discussing about
+the notations of angles.
+</p>
+
+<p>
+Backstory: This blog-post is written because the notation
+$\measuredangle (\ell_1, \ell_2)$ confused me so much that I
+had to ask what it really means in an
+<a href="https://math.stackexchange.com/q/4719802/1169091" target="_blank">MSE
+post</a>. I was still not satisfied with the explanation I
+got there. As I read a few more handouts, the notations became
+a bit more clear to me. I hope the idea I am sharing in this
+blog-post is indeed the correct one. You should also check out
+<a href="https://web.evanchen.cc/" target="_blank">Evan</a>'s handout on
+<a href="https://web.evanchen.cc/handouts/Directed-Angles/Directed-Angles.pdf" target="_blank">how
+to use directed angles</a>.
+</p>
+
+<h2>Vanilla angles</h2>
+
+<p>
+We start with vanilla angles first. Suppose we have three
+points $A$, $B$, and $C$. Now we want to find the
+value of the angle $\angle ABC$. We can extend the lines $AB$
+and $BC$ to note that there are four angles that are formed.
+Which one do we take?
+</p>
+
+<figure>
+<img src="static/angles.svg" alt="Lines AB and BC meeting at B, forming four angles" style="width: 30%; height: auto;">
+<figcaption>The four angles formed at $B$ by lines $AB$ and $BC$</figcaption>
+</figure>
+
+<p>
+So here, we define the notation $\angle ABC$ as the magnitude
+of the angle with measure $\le 90^{\circ}$ angle of the four
+angles we found earlier. For this case, it is the blue angle.
+</p>
+
+<p>
+But what does the notation $\angle (\ell_1,\ell_2)$ mean? Is
+it the one which is $\le 90^{\circ}$ or the other one? Does
+orientation matter?
+</p>
+
+<p>
+This is where the doubt first comes up. In vanilla angles
+however, this question makes no sense as we always define the
+vanilla angle between two lines as the angle which is
+$\le 90^{\circ}$. Vanilla angles do not care about orientation
+too.
+</p>
+
+<p>
+Thus we can now safely conclude that
+$\angle (\ell_1,\ell_2) = \angle (\ell_2,\ell_1)$. So far so
+good.
+</p>
+
+<h2>Directed angles</h2>
+
+<p>
+Before we begin, we should keep in mind that
+<strong>"Anti-clockwise is positive and clockwise is negative"</strong>.
+</p>
+
+<p>
+Let us now move onto directed angles. This is where things
+start behaving differently because suddenly, reflexive angles
+start being considered modulo $180^{\circ}$ and orientation
+also comes into play.
+</p>
+
+<p>
+We begin with the same configuration. Let's say we have three
+points $A$, $B$, and $C$ (where $A$, $B$, and $C$ are in
+anti-clockwise order). Now we want to find the value of the
+directed angle $\measuredangle ABC$.
+</p>
+
+<figure>
+<img src="static/directed-anticlockwise.svg" alt="Directed angle ABC with A, B, C anti-clockwise" style="width: 30%; height: auto;">
+<figcaption>Directed angle $\measuredangle ABC$ with $A$, $B$, $C$ in anti-clockwise order</figcaption>
+</figure>
+
+<p>
+For doing this, we take the line $BA$ and rotate it in an
+anti-clockwise direction w.r.t. $B$ until it gets
+super-imposed on the line $BC$. (If you thought it was the
+other way around, you were wrong!)
+</p>
+
+<p>
+The orientation does not depend on the ordering of the
+vertices but rather on the direction of rotation. (I had the
+opposite idea a few weeks back too!) This statement might feel
+a bit ambiguous right now, but just hold on.
+</p>
+
+<p>
+So when we are finding the value of $\measuredangle ABC$ (as
+shown in the image above), the positive value of the directed
+angle is $> 90^{\circ}$ (the red angle) for the case in the
+image. Now if we take this value modulo $180^{\circ}$ to make
+the magnitude $\le 90^{\circ}$, we find that the value is
+actually negative.
+</p>
+
+<p>
+The anti-clockwise ordering of the vertices do not matter
+here, but rather the direction of rotation matters here. In
+order to get an angle which is $\le 90^{\circ}$ in magnitude,
+we make the rotation clockwise which results in the value of
+the angle being negative.
+</p>
+
+<p>
+Now in the figure as shown below, $A$, $B$ and $C$ are ordered
+in clockwise order. In this case, the value of
+$\measuredangle ABC$ is actually positive. (<em>The ordering of
+the vertices does not matter. Only the direction of rotation
+does.</em>)
+</p>
+
+<figure>
+<img src="static/directed-clockwise.svg" alt="Directed angle ABC with A, B, C clockwise" style="width: 30%; height: auto;">
+<figcaption>Directed angle $\measuredangle ABC$ with $A$, $B$, $C$ in clockwise order</figcaption>
+</figure>
+
+<p>
+To make this even more clear, we take an example from EGMO.
+This example should make the idea even more vivid.
+</p>
+
+<figure>
+<img src="static/scalar-dir-50.svg" alt="Points A, B, C with a 50 degree angle at B" style="width: 40%; height: auto;">
+<figcaption>EGMO, Figure 1.5B: here, $\measuredangle ABC \text{ is } 50^{\circ}$ and $\measuredangle CBA \text{ is } -50^{\circ}$</figcaption>
+</figure>
+
+<p>
+Now let us get to the original question due to which this
+blog-post was made. How do we define
+$\measuredangle (\ell_1, \ell_2)$? If you've read through the
+blog-post till here, you should try this little exercise
+yourself first before moving on.
+</p>
+
+<p>
+For doing this, we define $T=\ell_1\cap \ell_2$. Now we rotate
+$\ell_1$ w.r.t. $T$ in an anti-clockwise direction till it
+gets super-imposed on the line $\ell_2$. Now if the value of
+the angle is $\le 90^{\circ}$, that's basically our desired
+directed angle and the sign also remains positive (since we
+rotated in an anti-clockwise direction). However, if the value
+of the angle turns out to be $\ge 90^{\circ}$, then we take it
+modulo $180^{\circ}$ and make its magnitude $\le 90^{\circ}$.
+In this case, the sign of the angle is negative. Thus this
+case is equivalent to taking the line $\ell_1$ and rotating it
+about $T$ in a clockwise direction till it gets super-imposed
+on $\ell_2$.
+</p>
+
+<figure>
+<img src="static/directed-lines.svg" alt="Directed angles between two lines, rotated both ways" style="width: 60%; height: auto;">
+<figcaption>Rotating $\ell_1$ onto $\ell_2$ about their intersection</figcaption>
+</figure>
+
+<p>
+Thus we can conclude our findings for the directed angles as,
+\[
+\measuredangle (\ell_1,\ell_2)=-\measuredangle (\ell_2,\ell_1)
+\]
+and
+\[
+\measuredangle (AB,BC)=\measuredangle ABC=-\measuredangle CBA=-\measuredangle (CB,BA).
+\]
+</p>
+
+<p>
+However I should mention that $\measuredangle (AB,BC)$ is the
+same as $\measuredangle (AB,CB)$ since both the lines $BC$ and
+$CB$ are basically equivalent.
+</p>
+
+<p>
+I hope I was able to convey my message through this blog-post
+(plix halp this nub to larn bemter englis).
+</p>
+
+<p>
+Thank You!! :D
+</p>
+    <footer class="credits">
+      Made with <a href="https://github.com/Bubu-Droid/bloops">bloops</a>
+      and the
+      <a href="https://github.com/Bubu-Droid/nekopurrin">nekopurrin</a>
+      template.
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,325 @@
+[h1]Directed Angles in Geometry, Done Correctly[/h1]
+
+<p>
+This is going to be a very short blog-post discussing about
+the notations of angles.
+</p>
+
+<p>
+Backstory: This blog-post is written because the notation
+$\measuredangle (\ell_1, \ell_2)$ confused me so much that I
+had to ask what it really means in an
+[url link=https://math.stackexchange.com/q/4719802/1169091]MSE
+post[/url]. I was still not satisfied with the explanation I
+got there. As I read a few more handouts, the notations became
+a bit more clear to me. I hope the idea I am sharing in this
+blog-post is indeed the correct one. You should also check out
+[url link=https://web.evanchen.cc/]Evan[/url]'s handout on
+[url link=https://web.evanchen.cc/handouts/Directed-Angles/Directed-Angles.pdf]how
+to use directed angles[/url].
+</p>
+
+[h2]Vanilla angles[/h2]
+
+<p>
+We start with vanilla angles first. Suppose we have three
+points $A$, $B$, and $C$. Now we want to find the
+value of the angle $\angle ABC$. We can extend the lines $AB$
+and $BC$ to note that there are four angles that are formed.
+Which one do we take?
+</p>
+
+[asy src=static/angles.svg label=angles width=30 alt="Lines AB and BC meeting at B, forming four angles" caption="The four angles formed at $B$ by lines $AB$ and $BC$"]
+/*
+Converted from GeoGebra by User:Azjps using Evan's magic cleaner
+https://github.com/vEnhance/dotfiles/blob/main/py-scripts/export-ggb-clean-asy.py
+*/
+/*
+A few re-additions are done using bubu-asy.py.
+This adds the dps, xmin, linewidth, fontsize and directions.
+https://github.com/Bubu-Droid/dotfiles/blob/master/bubu-scripts/bubu-asy.py
+*/
+pair A = (31.64835,16.28958);
+pair B = (40.11708,2.37181);
+pair C = (44.07794,21.53331);
+
+import graph;
+size(8cm);
+// catppuccin mocha colors: the site inverts them for the light theme
+pen fg = rgb("cdd6f4"), ctpblue = rgb("89b4fa"), ctpred = rgb("f38ba8");
+pen dps = linewidth(0.5) + fontsize(13) + fg; defaultpen(dps);
+real xmin = -5, xmax = 5, ymin = -5, ymax = 5;
+
+draw(arc(B,4.60985,78.32093,121.31981)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,4.60985,-101.67906,-58.68018)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,2.56591,-58.68018,78.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(arc(B,2.56591,121.31981,258.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(A--B, linewidth(0.6));
+draw(B--C, linewidth(0.6));
+draw((37.77614,-8.95301)--B, linewidth(0.6) + linetype("4 4"));
+draw(B--(45.63427,-6.69530), linewidth(0.6) + linetype("4 4"));
+draw(arc(B,4.60985,78.32093,121.31981), linewidth(0.6) + ctpblue);
+draw(arc(B,4.27057,78.32093,121.31981), linewidth(0.6) + ctpblue);
+draw(arc(B,4.60985,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+draw(arc(B,4.27057,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+
+dot("$A$", A, NW);
+dot("$B$", B, dir(180));
+dot("$C$", C, N);
+[/asy]
+
+<p>
+So here, we define the notation $\angle ABC$ as the magnitude
+of the angle with measure $\le 90^{\circ}$ angle of the four
+angles we found earlier. For this case, it is the blue angle.
+</p>
+
+<p>
+But what does the notation $\angle (\ell_1,\ell_2)$ mean? Is
+it the one which is $\le 90^{\circ}$ or the other one? Does
+orientation matter?
+</p>
+
+<p>
+This is where the doubt first comes up. In vanilla angles
+however, this question makes no sense as we always define the
+vanilla angle between two lines as the angle which is
+$\le 90^{\circ}$. Vanilla angles do not care about orientation
+too.
+</p>
+
+<p>
+Thus we can now safely conclude that
+$\angle (\ell_1,\ell_2) = \angle (\ell_2,\ell_1)$. So far so
+good.
+</p>
+
+[h2]Directed angles[/h2]
+
+<p>
+Before we begin, we should keep in mind that
+[b]"Anti-clockwise is positive and clockwise is negative"[/b].
+</p>
+
+<p>
+Let us now move onto directed angles. This is where things
+start behaving differently because suddenly, reflexive angles
+start being considered modulo $180^{\circ}$ and orientation
+also comes into play.
+</p>
+
+<p>
+We begin with the same configuration. Let's say we have three
+points $A$, $B$, and $C$ (where $A$, $B$, and $C$ are in
+anti-clockwise order). Now we want to find the value of the
+directed angle $\measuredangle ABC$.
+</p>
+
+[asy src=static/directed-anticlockwise.svg label=directed-anticlockwise width=30 alt="Directed angle ABC with A, B, C anti-clockwise" caption="Directed angle $\measuredangle ABC$ with $A$, $B$, $C$ in anti-clockwise order"]
+/*
+Converted from GeoGebra by User:Azjps using Evan's magic cleaner
+https://github.com/vEnhance/dotfiles/blob/main/py-scripts/export-ggb-clean-asy.py
+*/
+/*
+A few re-additions are done using bubu-asy.py.
+This adds the dps, xmin, linewidth, fontsize and directions.
+https://github.com/Bubu-Droid/dotfiles/blob/master/bubu-scripts/bubu-asy.py
+*/
+pair A = (31.64835,16.28958);
+pair B = (40.11708,2.37181);
+pair C = (44.07794,21.53331);
+
+import graph;
+size(8cm);
+// catppuccin mocha colors: the site inverts them for the light theme
+pen fg = rgb("cdd6f4"), ctpblue = rgb("89b4fa"), ctpred = rgb("f38ba8");
+pen dps = linewidth(0.5) + fontsize(13) + fg; defaultpen(dps);
+real xmin = -5, xmax = 5, ymin = -5, ymax = 5;
+
+draw(arc(B,4.60985,78.32093,121.31981)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,4.60985,-101.67906,-58.68018)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,2.56591,-58.68018,78.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(arc(B,2.56591,121.31981,258.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(A--B, linewidth(0.6));
+draw(B--C, linewidth(0.6));
+draw((37.77614,-8.95301)--B, linewidth(0.6) + linetype("4 4"));
+draw(B--(45.63427,-6.69530), linewidth(0.6) + linetype("4 4"));
+draw(arc(B,4.60985,78.32093,121.31981), linewidth(0.6) + ctpblue,BeginArcArrow(6));
+draw(arc(B,4.60985,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+draw(arc(B,4.27057,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+draw(arc(B,2.56591,121.31981,251.28453), linewidth(0.6) + ctpred,EndArcArrow(6));
+
+dot("$A$", A, NW);
+dot("$B$", B, dir(180));
+dot("$C$", C, N);
+[/asy]
+
+<p>
+For doing this, we take the line $BA$ and rotate it in an
+anti-clockwise direction w.r.t. $B$ until it gets
+super-imposed on the line $BC$. (If you thought it was the
+other way around, you were wrong!)
+</p>
+
+<p>
+The orientation does not depend on the ordering of the
+vertices but rather on the direction of rotation. (I had the
+opposite idea a few weeks back too!) This statement might feel
+a bit ambiguous right now, but just hold on.
+</p>
+
+<p>
+So when we are finding the value of $\measuredangle ABC$ (as
+shown in the image above), the positive value of the directed
+angle is $> 90^{\circ}$ (the red angle) for the case in the
+image. Now if we take this value modulo $180^{\circ}$ to make
+the magnitude $\le 90^{\circ}$, we find that the value is
+actually negative.
+</p>
+
+<p>
+The anti-clockwise ordering of the vertices do not matter
+here, but rather the direction of rotation matters here. In
+order to get an angle which is $\le 90^{\circ}$ in magnitude,
+we make the rotation clockwise which results in the value of
+the angle being negative.
+</p>
+
+<p>
+Now in the figure as shown below, $A$, $B$ and $C$ are ordered
+in clockwise order. In this case, the value of
+$\measuredangle ABC$ is actually positive. ([i]The ordering of
+the vertices does not matter. Only the direction of rotation
+does.[/i])
+</p>
+
+[asy src=static/directed-clockwise.svg label=directed-clockwise width=30 alt="Directed angle ABC with A, B, C clockwise" caption="Directed angle $\measuredangle ABC$ with $A$, $B$, $C$ in clockwise order"]
+/*
+Converted from GeoGebra by User:Azjps using Evan's magic cleaner
+https://github.com/vEnhance/dotfiles/blob/main/py-scripts/export-ggb-clean-asy.py
+*/
+/*
+A few re-additions are done using bubu-asy.py.
+This adds the dps, xmin, linewidth, fontsize and directions.
+https://github.com/Bubu-Droid/dotfiles/blob/master/bubu-scripts/bubu-asy.py
+*/
+pair A = (31.64835,16.28958);
+pair B = (40.11708,2.37181);
+pair C = (44.07794,21.53331);
+
+import graph;
+size(8cm);
+// catppuccin mocha colors: the site inverts them for the light theme
+pen fg = rgb("cdd6f4"), ctpblue = rgb("89b4fa"), ctpred = rgb("f38ba8");
+pen dps = linewidth(0.5) + fontsize(13) + fg; defaultpen(dps);
+real xmin = -5, xmax = 5, ymin = -5, ymax = 5;
+
+draw(arc(B,4.60985,78.32093,121.31981)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,4.60985,-101.67906,-58.68018)--B--cycle, linewidth(0.6) + ctpblue);
+draw(arc(B,2.56591,-58.68018,78.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(arc(B,2.56591,121.31981,258.32093)--B--cycle, linewidth(0.6) + ctpred);
+draw(A--B, linewidth(0.6));
+draw(B--C, linewidth(0.6));
+draw((37.77614,-8.95301)--B, linewidth(0.6) + linetype("4 4"));
+draw(B--(45.63427,-6.69530), linewidth(0.6) + linetype("4 4"));
+draw(arc(B,4.60985,78.32093,121.31981), linewidth(0.6) + ctpblue,EndArcArrow(6));
+draw(arc(B,4.60985,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+draw(arc(B,4.27057,-101.67906,-58.68018), linewidth(0.6) + ctpblue);
+draw(arc(B,2.56591,121.31981,251.28453), linewidth(0.6) + ctpred);
+
+dot("$C$", A, NW);
+dot("$B$", B, dir(180));
+dot("$A$", C, N);
+[/asy]
+
+<p>
+To make this even more clear, we take an example from EGMO.
+This example should make the idea even more vivid.
+</p>
+
+[img src=static/scalar-dir-50.svg width=40 alt="Points A, B, C with a 50 degree angle at B" caption="EGMO, Figure 1.5B: here, $\measuredangle ABC \text{ is } 50^{\circ}$ and $\measuredangle CBA \text{ is } -50^{\circ}$"][/img]
+
+<p>
+Now let us get to the original question due to which this
+blog-post was made. How do we define
+$\measuredangle (\ell_1, \ell_2)$? If you've read through the
+blog-post till here, you should try this little exercise
+yourself first before moving on.
+</p>
+
+<p>
+For doing this, we define $T=\ell_1\cap \ell_2$. Now we rotate
+$\ell_1$ w.r.t. $T$ in an anti-clockwise direction till it
+gets super-imposed on the line $\ell_2$. Now if the value of
+the angle is $\le 90^{\circ}$, that's basically our desired
+directed angle and the sign also remains positive (since we
+rotated in an anti-clockwise direction). However, if the value
+of the angle turns out to be $\ge 90^{\circ}$, then we take it
+modulo $180^{\circ}$ and make its magnitude $\le 90^{\circ}$.
+In this case, the sign of the angle is negative. Thus this
+case is equivalent to taking the line $\ell_1$ and rotating it
+about $T$ in a clockwise direction till it gets super-imposed
+on $\ell_2$.
+</p>
+
+[asy src=static/directed-lines.svg label=directed-lines width=60 alt="Directed angles between two lines, rotated both ways" caption="Rotating $\ell_1$ onto $\ell_2$ about their intersection"]
+/*
+Converted from GeoGebra by User:Azjps using Evan's magic cleaner
+https://github.com/vEnhance/dotfiles/blob/main/py-scripts/export-ggb-clean-asy.py
+*/
+/*
+A few re-additions are done using bubu-asy.py.
+This adds the dps, xmin, linewidth, fontsize and directions.
+https://github.com/Bubu-Droid/dotfiles/blob/master/bubu-scripts/bubu-asy.py
+*/
+
+import graph;
+size(8cm);
+// catppuccin mocha colors: the site inverts them for the light theme
+pen fg = rgb("cdd6f4"), ctpblue = rgb("89b4fa"), ctpred = rgb("f38ba8");
+pen dps = linewidth(0.5) + fontsize(13) + fg; defaultpen(dps);
+real xmin = -5, xmax = 5, ymin = -5, ymax = 5;
+
+draw(arc((40.11708,2.37181),5.21970,78.32093,121.31981)--(40.11708,2.37181)--cycle, linewidth(0.6) + ctpblue);
+draw(arc((62.92721,4.40749),5.21970,78.32093,121.31981)--(62.92721,4.40749)--cycle, linewidth(0.6) + ctpred);
+draw((54.45847,18.32526)--(62.92721,4.40749), linewidth(0.6));
+label("$\ell_1$", (54.45847,18.32526)--(62.92721,4.40749), SW);
+draw((62.92721,4.40749)--(66.88806,23.56899), linewidth(0.6));
+label("$\ell_2$", (62.92721,4.40749)--(66.88806,23.56899), SE);
+draw((60.58626,-6.91732)--(62.92721,4.40749), linewidth(0.6));
+draw((62.92721,4.40749)--(68.44439,-4.65961), linewidth(0.6));
+draw((31.64835,16.28958)--(40.11708,2.37181), linewidth(0.6));
+label("$\ell_2$", (31.64835,16.28958)--(40.11708,2.37181), SW);
+draw((40.11708,2.37181)--(44.07794,21.53331), linewidth(0.6));
+label("$\ell_1$", (40.11708,2.37181)--(44.07794,21.53331), SE);
+draw((37.77614,-8.95301)--(40.11708,2.37181), linewidth(0.6));
+draw((40.11708,2.37181)--(45.63427,-6.69530), linewidth(0.6));
+draw(arc((40.11708,2.37181),5.21970,78.32093,119.21372), linewidth(0.6) + ctpblue,EndArcArrow(6));
+draw(arc((62.92721,4.40749),5.21970,78.32093,119.21372), linewidth(0.6) + ctpred,BeginArcArrow(6));
+[/asy]
+
+<p>
+Thus we can conclude our findings for the directed angles as,
+\[
+\measuredangle (\ell_1,\ell_2)=-\measuredangle (\ell_2,\ell_1)
+\]
+and
+\[
+\measuredangle (AB,BC)=\measuredangle ABC=-\measuredangle CBA=-\measuredangle (CB,BA).
+\]
+</p>
+
+<p>
+However I should mention that $\measuredangle (AB,BC)$ is the
+same as $\measuredangle (AB,CB)$ since both the lines $BC$ and
+$CB$ are basically equivalent.
+</p>
+
+<p>
+I hope I was able to convey my message through this blog-post
+(plix halp this nub to larn bemter englis).
+</p>
+
+<p>
+Thank You!! :D
+</p>
