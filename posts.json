@@ -39,7 +39,7 @@
     "title": "Directed Angles in Geometry, Done Correctly",
     "slug": "dir-angles-in-geo",
     "date": "2024-11-03",
-    "excerpt": "A short post on what the angle notations in olympiad geometry really mean. We start with vanilla angles, which ignore orientation, then move on to directed angles taken modulo $180^{\\circ}$, where the direction of rotation decides the sign, and finally pin down what $\\measuredangle (\\ell_1, \\ell_2)$ means for two lines."
+    "excerpt": "We take a little dive into how directed angles are actually vizualized."
   },
   {
     "title": "Extending Configuration of USEMO 2022 P4",
