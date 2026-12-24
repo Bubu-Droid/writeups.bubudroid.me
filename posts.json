@@ -45,6 +45,6 @@
     "title": "Extending Configuration of USEMO 2022 P4",
     "slug": "extending-usemo-2022-p4",
     "date": "2023-01-22",
-    "excerpt": "While writing up USEMO 2022 P4, the configuration turned out to extend much further than the problem asks. Two sub-problems, perpendicular angle bisectors of a cyclic quadrilateral and a hidden kite, combine with Pappus to give two triplets of parallel lines that are perpendicular to each other, and two collinearities through $K$."
+    "excerpt": "We extend USEMO 2022 P4's brokard-like config, yay!"
   }
 ]
