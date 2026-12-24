@@ -10,10 +10,8 @@ hooks = [
   {
     id = "build",
     name = "build.py (post list, page titles, and cards are up to date)",
-    entry = "python build.py --check",
-    language = "python",
-    language_version = ">=3.12",
-    additional_dependencies = ["pillow"],
+    entry = "uv run build.py --check",
+    language = "system",
     pass_filenames = false,
     always_run = true,
     stages = ["pre-push"]
