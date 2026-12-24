@@ -1,0 +1,130 @@
+[h1]Extending Configuration of USEMO 2022 P4[/h1]
+
+<p>
+So I was doing
+[url link=https://artofproblemsolving.com/community/c6h2946605p26379724]USEMO 2022 P4[/url],
+and I ended up dying a great amount of time on it. But while
+typing the solution, I noticed that the configurations can be
+incredibly extended, and upto such an extent, that I felt it
+wont be appropriate to post such a long post on the problem
+thread. So here we go :). Also, I believe that the
+configuration can be extended wayyyyy more than the current
+extension due to the close resemblance to the Brokard's
+Theorem which I am too nub to continue further expedition on
+:P
+</p>
+
+<p>
+We conclude the following observations from this post:
+[list]
+[*]$\{XY,PR,\ell_2\}$ are $\parallel$ to each other.[/*]
+[*]$\{WZ,QS,\ell_1\}$ are $\parallel$ to each other.[/*]
+[*]The pairs of the two triplets $\{XY,PR,\ell_2\}$ and
+$\{WZ,QS,\ell_1\}$ are $\perp$ to each other.[/*]
+[*]$\overline{X-K-Y}$ are collinear.[/*]
+[*]$\overline{Z-K-W}$ are collinear.[/*]
+[/list]
+</p>
+
+[img src=static/full-configuration.svg width=100 alt="The full configuration: cyclic quadrilateral ABCD with points P, Q, R, S, W, X, Y, Z, K and the bisectors l1 and l2" caption="The full configuration, with $\ell_1$ in blue and $\ell_2$ in red"][/img]
+
+[h2]Perpendicular angle bisectors[/h2]
+
+<p>
+We begin off with a moderate level sub-problem.
+</p>
+
+[lemma]
+Let $ABCD$ be a cyclic quadrilateral. Let $U=AB\cap CD$ and
+$V=AD\cap BC$. $\ell_1$ and $\ell_2$ denote the angle bisectors
+of $\angle AUD$ and $\angle AVB$. Then $\ell_1\perp\ell_2$.
+[/lemma]
+
+[img src=static/bisectors-perpendicular.svg width=100 alt="Cyclic quadrilateral ABCD with the angle bisectors l1 at U and l2 at V meeting at a right angle" caption="The angle bisectors $\ell_1$ and $\ell_2$ meet at a right angle"][/img]
+
+[proof]
+Simple angle chasing follows (yeah yeah, in other words, left
+for the reader to prove).
+[/proof]
+
+[h2]A kite inside the quadrilateral[/h2]
+
+<p>
+Now we have a little taste of the actual problem :)
+</p>
+
+[lemma]
+Let $ABCD$ be a cyclic quadrilateral. $P$ be a point on segment
+$AB$ such that $\angle PDA=\angle PCB$. $R$ be a point on
+segment $CD$ such that $\angle RAD=\angle RBC$. Further, let
+$W=DP\cap AR$ and $Z=BR\cap CP$. Prove that $PWRZ$ is a kite.
+[/lemma]
+
+[img src=static/kite.svg width=50 alt="Cyclic quadrilateral ABCD with P on AB, R on CD and the kite PWRZ" caption="The equal angles at $A$, $B$ and at $C$, $D$ make $PWRZ$ a kite"][/img]
+
+[proof]
+Let $U=AB\cap CD$. Now,
+\[
+\begin{aligned}
+\measuredangle URA &= \measuredangle DRA
+  = \measuredangle RDA+\measuredangle DAR
+  = \measuredangle CDA+\measuredangle RBC \\
+&= \measuredangle CBA-\measuredangle CBR
+  = \measuredangle RBA,
+\end{aligned}
+\]
+which implies $UR$ is tangent to $\odot(ARB)$. Similarly, $UP$
+is tangent to $\odot(DPC)$. Thus,
+$UR^2=UA\cdot UB=UD\cdot UC=UP^2\implies UP=UR$.
+
+Now,
+\[
+\begin{aligned}
+\measuredangle ARP &= \measuredangle URP-\measuredangle URA
+  = \measuredangle RPU-\measuredangle RBA
+  = \measuredangle RPB-\measuredangle RBP \\
+&= \measuredangle RPB+\measuredangle PBR
+  = \measuredangle PRB.
+\end{aligned}
+\]
+A similar argument gives $\measuredangle CPR=\measuredangle RPD$
+from which we can conclude that $PWRZ$ is infact a kite.
+[/proof]
+
+[h2]Solving the problem[/h2]
+
+<p>
+Now we move onto solving the actual problem.
+</p>
+
+<p>
+We use the labellings as specified in the figure (too many
+points to latex labellings lol). Let $\ell_1$ be the angle
+bisector of $\angle AUD$ and $\ell_2$ be the angle bisector of
+$\angle AVB$.
+</p>
+
+[img src=static/full-configuration.svg width=100 alt="The full configuration again, with all points labelled" caption="The labelled configuration of USEMO 2022 P4"][/img]
+
+<p>
+From our sub-problem, we have $\ell_1\perp PR$ but $PWRZ$ is a
+kite $\implies WZ\perp PR\implies WZ\parallel \ell_1$.
+Similarly $\ell_2\perp QS$ and
+$XY\perp QS\implies XY\parallel\ell_2$. But from here, we also
+had that $\ell_1\perp\ell_2$, thus we can wrap up all our
+present information into the following, $\{XY,PR,\ell_2\}$ and
+$\{WZ,QS,\ell_1\}$ are two triplets where pairs from the same
+triplet are $\parallel$ to each other and pairs of different
+triplet are $\perp$ to each other.
+</p>
+
+<p>
+Finally, Pappus on $\{A,S,D\}$ and $\{B,Q,C\}$ gives
+$\overline{X-K-Y}$ are collinear. And another Pappus on
+$\{B-P-A\}$ and $\{C-R-D\}$ gives $\overline{Z-K-W}$ are
+collinear.
+</p>
+
+<p>
+And yeah, that's all!
+</p>

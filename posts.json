@@ -40,5 +40,11 @@
     "slug": "dir-angles-in-geo",
     "date": "2024-11-03",
     "excerpt": "A short post on what the angle notations in olympiad geometry really mean. We start with vanilla angles, which ignore orientation, then move on to directed angles taken modulo $180^{\\circ}$, where the direction of rotation decides the sign, and finally pin down what $\\measuredangle (\\ell_1, \\ell_2)$ means for two lines."
+  },
+  {
+    "title": "Extending Configuration of USEMO 2022 P4",
+    "slug": "extending-usemo-2022-p4",
+    "date": "2023-01-22",
+    "excerpt": "While writing up USEMO 2022 P4, the configuration turned out to extend much further than the problem asks. Two sub-problems, perpendicular angle bisectors of a cyclic quadrilateral and a hidden kite, combine with Pappus to give two triplets of parallel lines that are perpendicular to each other, and two collinearities through $K$."
   }
 ]
