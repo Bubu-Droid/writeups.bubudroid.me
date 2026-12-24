@@ -123,7 +123,7 @@ class PostText(HTMLParser):
 
     @override
     def handle_data(self, data: str) -> None:
-        """Collect the body text, minus the footer, and the title on its own."""
+        """Collect the body text, minus the footer, and the title alone."""
         if not self.in_body or self.in_footer:
             return
         self.text.append(data)
@@ -429,7 +429,7 @@ def main() -> None:
     if not pattern.search(html):
         raise SystemExit(f"index.html is missing the {START} / {END} markers")
     block = f"{START}\n      {IGNORE}\n      {render(posts)}\n      {END}"
-    # a function, so backslashes in the block (e.g., TeX) aren't read as escapes
+    # a function, so TeX backslashes in the block aren't read as escapes
     new_html = with_credits(pattern.sub(lambda _: block, html), "index.html")
     if write_if_changed(index, html, new_html):
         changed.append("index.html")
